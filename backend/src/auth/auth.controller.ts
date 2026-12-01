@@ -28,11 +28,11 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(200)
-  login(
+  async login(
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) response: Response,
   ) {
-    const result = this.auth.login(dto.username, dto.password);
+    const result = await this.auth.login(dto.username, dto.password);
     response.cookie(AUTH_COOKIE, result.token, cookieOptions);
     return { username: result.username };
   }

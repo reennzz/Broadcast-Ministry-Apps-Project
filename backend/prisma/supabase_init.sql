@@ -111,3 +111,20 @@ ALTER TABLE "HistoricalDuty" ADD CONSTRAINT "HistoricalDuty_memberId_fkey" FOREI
 
 -- AddForeignKey
 ALTER TABLE "ServiceLink" ADD CONSTRAINT "ServiceLink_serviceId_fkey" FOREIGN KEY ("serviceId") REFERENCES "Service"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- CreateTable Auth
+CREATE TABLE IF NOT EXISTS "Auth" (
+    "id" TEXT NOT NULL DEFAULT (gen_random_uuid())::text,
+    "username" TEXT NOT NULL,
+    "password" TEXT NOT NULL,
+    "role" TEXT NOT NULL DEFAULT 'ADMIN',
+    "active" BOOLEAN NOT NULL DEFAULT true,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "Auth_pkey" PRIMARY KEY ("id")
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS "Auth_username_key" ON "Auth"("username");
+
+ALTER TABLE "Auth" ENABLE ROW LEVEL SECURITY;
