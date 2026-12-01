@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --line: #d4d4d4;
+  --tally: #0a0a0a;
+  --ink: #0a0a0a;
+  --muted: #525252;
+  --ok: #0a0a0a;
+  --font-gothic: "Century Gothic", CenturyGothic, AppleGothic, sans-serif;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-tally: var(--tally);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-ok: var(--ok);
+}
+
+@utility font-display {
+  font-family: var(--font-gothic);
+}
+
+html,
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-gothic);
+}
+
+input,
+select,
+button,
+textarea {
+  font-family: inherit;
+}

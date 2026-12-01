@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Location {
+  BARAT
+  UTARA
+  BOTH
+}
+
+enum Site {
+  BARAT
+  UTARA
+}
+
+enum Role {
+  PIC
+  MOVING_CAM
+  RIGHT_CAM
+  WIDE_CAM
+  CENTRE_CAM
+  SWITCHER
+}
+
+model Member {
+  id               String           @id @default(cuid())
+  fullName         String
+  nickname         String           @unique
+  location         Location
+  canCamper        Boolean          @default(false)
+  canSwitcher      Boolean          @default(false)
+  isPic            Boolean          @default(false)
+  active           Boolean          @default(true)
+  assignments      Assignment[]
+  historicalDuties HistoricalDuty[]
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+}
+
+model Service {
+  id               String           @id @default(cuid())
+  date             String           @unique
+  onSchedule       Boolean          @default(true)
+  litBarat         Boolean          @default(false)
+  litUtara         Boolean          @default(false)
+  assignments      Assignment[]
+  links            ServiceLink[]
+  historicalDuties HistoricalDuty[]
+  createdAt        DateTime         @default(now())
+}
+
+model Assignment {
+  id        String  @id @default(cuid())
+  serviceId String
+  memberId  String
+  site      Site
+  role      Role
+  position  Int     @default(1)
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  member    Member  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, site, role, position])
+}
+
+model HistoricalDuty {
+  id        String  @id @default(cuid())
+  serviceId String
+  memberId  String
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  member    Member  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, memberId])
+}
+
+model ServiceLink {
+  id         String  @id @default(cuid())
+  serviceId  String
+  site       Site
+  spotifyUrl String  @default("")
+  service    Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, site])
+}
+
+model Gear {
+  id           String   @id @default(cuid())
+  name         String
+  description  String   @default("")
+  serialNumber String   @default("")
+  imagePath    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
