@@ -340,7 +340,7 @@ export class DashboardService {
         gearAdded,
         gearUpdated,
       };
-    });
+    }, { maxWait: 10000, timeout: 60000 });
 
     const dashboard = await this.summary(year, month);
     return {
