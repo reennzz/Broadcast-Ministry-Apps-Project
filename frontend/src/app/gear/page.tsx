@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { errorMessage, useAuth, useGuard } from "@/components/auth-provider";
 import { Button, Field, Notice, inputClass } from "@/components/ui";
 import { api } from "@/lib/api";
+import { downloadGearImage } from "@/lib/gear-image";
 import { GearItem } from "@/lib/labels";
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -27,6 +28,7 @@ export default function GearPage() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -174,6 +176,22 @@ export default function GearPage() {
     }
   }
 
+  async function handleDownloadImage() {
+    setDownloading(true);
+    setError(null);
+    setStatusMessage(null);
+    try {
+      await downloadGearImage(filtered, "katalog-gear.png");
+      setStatusMessage(
+        `Gambar katalog gear (${filtered.length} item) berhasil diunduh.`,
+      );
+    } catch (err: unknown) {
+      setError(errorMessage(err));
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   const shownPreview = previewUrl ?? editing?.imagePath ?? null;
 
   return (
@@ -186,20 +204,26 @@ export default function GearPage() {
           <h1 className="font-display text-3xl font-bold text-black">
             Katalog Gear
           </h1>
-          {auth.ready && !isAdmin && (
-            <p className="mt-1 text-xs text-muted">
-              Mode lihat saja. Masuk sebagai admin untuk menambah atau mengubah
-              gear.
-            </p>
-          )}
         </div>
-        <input
-          type="search"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Cari gear atau nomor seri..."
-          className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-foreground outline-none focus:border-black sm:w-64"
-        />
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          {isAdmin && (
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={downloading || loading || filtered.length === 0}
+              onClick={() => void handleDownloadImage()}
+            >
+              {downloading ? "Menyiapkan Gambar..." : "Download Gambar Gear"}
+            </Button>
+          )}
+          <input
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Cari gear atau nomor seri..."
+            className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-foreground outline-none focus:border-black sm:w-64"
+          />
+        </div>
       </div>
 
       {error && <Notice>{error}</Notice>}

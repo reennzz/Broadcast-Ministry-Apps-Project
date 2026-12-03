@@ -276,11 +276,6 @@ export default function JadwalPage() {
           <h1 className="font-display text-3xl font-bold text-black">
             Jadwal Barat &amp; Utara
           </h1>
-          {auth.ready && !isAdmin && (
-            <p className="mt-1 text-xs text-muted">
-              Mode lihat saja. Masuk sebagai admin untuk mengubah jadwal.
-            </p>
-          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
