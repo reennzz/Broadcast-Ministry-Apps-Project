@@ -12,24 +12,28 @@ export class DashboardService {
   async summary(year: number, month: number) {
     const prefix = yearPrefix(year);
     const monthKey = monthPrefix(year, month);
-    const [members, services, assignments, historical] = await Promise.all([
-      this.prisma.member.findMany({
-        where: { active: true },
-        orderBy: { nickname: 'asc' },
-      }),
-      this.prisma.service.findMany({
-        where: { onSchedule: true, date: { startsWith: monthKey } },
-        include: { assignments: true },
-      }),
-      this.prisma.assignment.findMany({
-        where: { service: { date: { startsWith: prefix } } },
-        select: { memberId: true, service: { select: { date: true } } },
-      }),
-      this.prisma.historicalDuty.findMany({
-        where: { service: { date: { startsWith: prefix } } },
-        select: { memberId: true, service: { select: { date: true } } },
-      }),
-    ]);
+    const [members, services, yearServiceCount, assignments, historical] =
+      await Promise.all([
+        this.prisma.member.findMany({
+          where: { active: true },
+          orderBy: { nickname: 'asc' },
+        }),
+        this.prisma.service.findMany({
+          where: { onSchedule: true, date: { startsWith: monthKey } },
+          include: { assignments: true },
+        }),
+        this.prisma.service.count({
+          where: { onSchedule: true, date: { startsWith: prefix } },
+        }),
+        this.prisma.assignment.findMany({
+          where: { service: { date: { startsWith: prefix } } },
+          select: { memberId: true, service: { select: { date: true } } },
+        }),
+        this.prisma.historicalDuty.findMany({
+          where: { service: { date: { startsWith: prefix } } },
+          select: { memberId: true, service: { select: { date: true } } },
+        }),
+      ]);
 
     const rows: DatedDuty[] = [...assignments, ...historical].map((row) => ({
       memberId: row.memberId,
@@ -85,6 +89,7 @@ export class DashboardService {
       feastDates,
       summary: {
         serviceCount: services.length,
+        yearServiceCount,
         filledSlots,
         totalSlots: services.length * 10,
         belumMelayaniBulanIni: listed.filter(

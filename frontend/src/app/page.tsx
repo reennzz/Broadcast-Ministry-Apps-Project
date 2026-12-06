@@ -79,14 +79,14 @@ export default function DashboardPage() {
       if (locationFilter !== "ALL" && member.location !== locationFilter) {
         return false;
       }
-      if (!matchesGroup(member, groupFilter)) return false;
+      if (isAdmin && !matchesGroup(member, groupFilter)) return false;
       if (!term) return true;
       return (
         member.nickname.toLowerCase().includes(term) ||
         member.fullName.toLowerCase().includes(term)
       );
     });
-  }, [data, locationFilter, groupFilter, search]);
+  }, [data, isAdmin, locationFilter, groupFilter, search]);
 
   const maxMonthCount = useMemo(
     () =>
@@ -217,10 +217,14 @@ export default function DashboardPage() {
         </p>
       )}
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <section
+        className={`grid gap-4 sm:grid-cols-2 ${
+          isAdmin ? "lg:grid-cols-3" : ""
+        }`}
+      >
         <div className="rounded-2xl border border-line bg-white p-5">
           <p className="text-xs font-medium uppercase tracking-wider text-muted">
-            Jumlah Feast
+            {isAdmin ? "Jumlah Feast" : "Jumlah Feast Bulan Ini"}
           </p>
           <p className="mt-2 font-display text-3xl font-bold text-black">
             {data ? data.summary.serviceCount : "-"}
@@ -230,43 +234,61 @@ export default function DashboardPage() {
           </p>
         </div>
 
-        <div className="rounded-2xl border border-line bg-white p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted">
-            Belum Melayani Bulan Ini
-          </p>
-          <p className="mt-2 font-display text-3xl font-bold text-black">
-            {data ? data.summary.belumMelayaniBulanIni : "-"}
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            Dari {data ? data.members.length : 0} anggota aktif
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-line bg-white p-5">
-          <p className="text-xs font-medium uppercase tracking-wider text-muted">
-            Kelompok Tahun {year}
-          </p>
-          <div className="mt-2 space-y-1 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-muted">Belum pernah (0)</span>
-              <span className="font-semibold text-black">
-                {data ? data.summary.belumPernah : "-"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted">Sampai 5 kali (1–5)</span>
-              <span className="font-semibold text-black">
-                {data ? data.summary.sampaiLima : "-"}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted">Lebih dari 5</span>
-              <span className="font-semibold text-black">
-                {data ? data.summary.lebihDariLima : "-"}
-              </span>
-            </div>
+        {!isAdmin && (
+          <div className="rounded-2xl border border-line bg-white p-5">
+            <p className="text-xs font-medium uppercase tracking-wider text-muted">
+              Jumlah Feast Tahun {year}
+            </p>
+            <p className="mt-2 font-display text-3xl font-bold text-black">
+              {data ? data.summary.yearServiceCount : "-"}
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              Tanggal terjadwal di tahun {year}
+            </p>
           </div>
-        </div>
+        )}
+
+        {isAdmin && (
+          <>
+            <div className="rounded-2xl border border-line bg-white p-5">
+              <p className="text-xs font-medium uppercase tracking-wider text-muted">
+                Belum Melayani Bulan Ini
+              </p>
+              <p className="mt-2 font-display text-3xl font-bold text-black">
+                {data ? data.summary.belumMelayaniBulanIni : "-"}
+              </p>
+              <p className="mt-1 text-xs text-muted">
+                Dari {data ? data.members.length : 0} anggota aktif
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-line bg-white p-5">
+              <p className="text-xs font-medium uppercase tracking-wider text-muted">
+                Kelompok Tahun {year}
+              </p>
+              <div className="mt-2 space-y-1 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted">Belum pernah (0)</span>
+                  <span className="font-semibold text-black">
+                    {data ? data.summary.belumPernah : "-"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted">Sampai 5 kali (1–5)</span>
+                  <span className="font-semibold text-black">
+                    {data ? data.summary.sampaiLima : "-"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted">Lebih dari 5</span>
+                  <span className="font-semibold text-black">
+                    {data ? data.summary.lebihDariLima : "-"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
       </section>
 
       <section className="rounded-2xl border border-line bg-white p-5">
@@ -291,32 +313,34 @@ export default function DashboardPage() {
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {(
-              [
-                { key: "ALL", label: "Semua Kelompok" },
-                { key: "ZERO", label: "Belum pernah" },
-                { key: "UP_TO_FIVE", label: "Sampai 5 kali" },
-                { key: "MORE_THAN_FIVE", label: "Lebih dari 5" },
-              ] as const
-            ).map((item) => {
-              const active = groupFilter === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => setGroupFilter(item.key)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                    active
-                      ? "bg-black text-white"
-                      : "border border-line bg-white text-muted hover:text-black"
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </div>
+          {isAdmin && (
+            <div className="flex flex-wrap items-center gap-2">
+              {(
+                [
+                  { key: "ALL", label: "Semua Kelompok" },
+                  { key: "ZERO", label: "Belum pernah" },
+                  { key: "UP_TO_FIVE", label: "Sampai 5 kali" },
+                  { key: "MORE_THAN_FIVE", label: "Lebih dari 5" },
+                ] as const
+              ).map((item) => {
+                const active = groupFilter === item.key;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => setGroupFilter(item.key)}
+                    className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                      active
+                        ? "bg-black text-white"
+                        : "border border-line bg-white text-muted hover:text-black"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <input
             type="search"
@@ -337,15 +361,23 @@ export default function DashboardPage() {
           </p>
         ) : (
           <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+            <table
+              className={`w-full border-collapse text-left text-sm ${
+                isAdmin ? "min-w-[680px]" : "min-w-[420px]"
+              }`}
+            >
               <thead>
                 <tr className="border-b border-line text-xs uppercase tracking-wider text-muted">
                   <th className="py-2.5 pr-4 font-medium">Anggota</th>
                   <th className="py-2.5 pr-4 font-medium">Lokasi</th>
                   <th className="py-2.5 pr-4 font-medium">Kemampuan</th>
-                  <th className="py-2.5 pr-4 font-medium">Bulan Ini</th>
-                  <th className="py-2.5 pr-4 font-medium">Tahun {year}</th>
-                  <th className="py-2.5 font-medium">Kelompok</th>
+                  {isAdmin && (
+                    <>
+                      <th className="py-2.5 pr-4 font-medium">Bulan Ini</th>
+                      <th className="py-2.5 pr-4 font-medium">Tahun {year}</th>
+                      <th className="py-2.5 font-medium">Kelompok</th>
+                    </>
+                  )}
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-200">
@@ -388,41 +420,45 @@ export default function DashboardPage() {
                           )}
                         </div>
                       </td>
-                      <td className="py-3 pr-4">
-                        <div className="flex items-center gap-2">
-                          <span className="w-6 font-medium text-black">
-                            {monthCount}
-                          </span>
-                          <div className="h-2.5 w-24 overflow-hidden rounded-full bg-neutral-200">
-                            <div
-                              className="h-full rounded-full bg-black"
-                              style={{ width: `${monthBar}%` }}
-                            />
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div className="flex items-center gap-2">
-                          <span className="w-6 font-medium text-black">
-                            {member.yearCount}
-                          </span>
-                          <div className="h-2.5 w-24 overflow-hidden rounded-full bg-neutral-200">
-                            <div
-                              className="h-full rounded-full bg-neutral-600"
-                              style={{ width: `${yearBar}%` }}
-                            />
-                          </div>
-                        </div>
-                      </td>
-                      <td className="py-3">
-                        <span
-                          className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium ${groupBadgeClass(
-                            member.yearCount,
-                          )}`}
-                        >
-                          {yearGroup(member.yearCount)}
-                        </span>
-                      </td>
+                      {isAdmin && (
+                        <>
+                          <td className="py-3 pr-4">
+                            <div className="flex items-center gap-2">
+                              <span className="w-6 font-medium text-black">
+                                {monthCount}
+                              </span>
+                              <div className="h-2.5 w-24 overflow-hidden rounded-full bg-neutral-200">
+                                <div
+                                  className="h-full rounded-full bg-black"
+                                  style={{ width: `${monthBar}%` }}
+                                />
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-3 pr-4">
+                            <div className="flex items-center gap-2">
+                              <span className="w-6 font-medium text-black">
+                                {member.yearCount}
+                              </span>
+                              <div className="h-2.5 w-24 overflow-hidden rounded-full bg-neutral-200">
+                                <div
+                                  className="h-full rounded-full bg-neutral-600"
+                                  style={{ width: `${yearBar}%` }}
+                                />
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-3">
+                            <span
+                              className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium ${groupBadgeClass(
+                                member.yearCount,
+                              )}`}
+                            >
+                              {yearGroup(member.yearCount)}
+                            </span>
+                          </td>
+                        </>
+                      )}
                     </tr>
                   );
                 })}

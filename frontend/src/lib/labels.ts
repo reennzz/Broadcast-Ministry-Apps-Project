@@ -61,6 +61,7 @@ export type DashboardData = {
   feastDates?: string[];
   summary: {
     serviceCount: number;
+    yearServiceCount: number;
     filledSlots: number;
     totalSlots: number;
     belumMelayaniBulanIni: number;
