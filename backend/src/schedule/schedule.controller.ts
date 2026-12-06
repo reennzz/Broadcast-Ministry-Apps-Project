@@ -5,9 +5,12 @@ import {
   Post,
   Put,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import type { AuthRequest } from '../auth/jwt-auth.guard';
+import { assertCanManageSite } from '../common/auth-roles';
 import {
   CreateDateDto,
   SetLinkDto,
@@ -40,7 +43,8 @@ export class ScheduleController {
 
   @Put('slots')
   @UseGuards(JwtAuthGuard)
-  setSlot(@Body() dto: SetSlotDto) {
+  setSlot(@Req() request: AuthRequest, @Body() dto: SetSlotDto) {
+    assertCanManageSite(request.user?.role, dto.site);
     return this.schedule.setSlot(
       dto.date,
       dto.site,
@@ -52,13 +56,15 @@ export class ScheduleController {
 
   @Put('links')
   @UseGuards(JwtAuthGuard)
-  setLink(@Body() dto: SetLinkDto) {
+  setLink(@Req() request: AuthRequest, @Body() dto: SetLinkDto) {
+    assertCanManageSite(request.user?.role, dto.site);
     return this.schedule.setLink(dto.date, dto.site, dto.spotifyUrl);
   }
 
   @Put('lit')
   @UseGuards(JwtAuthGuard)
-  setLit(@Body() dto: SetLitDto) {
+  setLit(@Req() request: AuthRequest, @Body() dto: SetLitDto) {
+    assertCanManageSite(request.user?.role, dto.site);
     return this.schedule.setLit(dto.date, dto.site, dto.enabled);
   }
 }

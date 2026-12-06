@@ -13,8 +13,19 @@ async function main() {
         "active" BOOLEAN NOT NULL DEFAULT true,
         "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
         "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        CONSTRAINT "Auth_pkey" PRIMARY KEY ("id")
+        CONSTRAINT "Auth_pkey" PRIMARY KEY ("id"),
+        CONSTRAINT "Auth_role_check" CHECK ("role" IN ('ADMIN', 'PIC Barat', 'PIC Utara'))
       );
+    `);
+
+    await prisma.$executeRawUnsafe(`
+      ALTER TABLE "Auth" DROP CONSTRAINT IF EXISTS "Auth_role_check";
+    `);
+
+    await prisma.$executeRawUnsafe(`
+      ALTER TABLE "Auth"
+      ADD CONSTRAINT "Auth_role_check"
+      CHECK ("role" IN ('ADMIN', 'PIC Barat', 'PIC Utara'));
     `);
 
     await prisma.$executeRawUnsafe(`

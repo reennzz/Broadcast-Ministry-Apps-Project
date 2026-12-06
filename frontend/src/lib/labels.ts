@@ -1,5 +1,24 @@
 export type Location = "BARAT" | "UTARA" | "BOTH";
 export type Site = "BARAT" | "UTARA";
+export type AuthRole = "ADMIN" | "PIC Barat" | "PIC Utara";
+
+export function canManageSite(
+  role: string | null | undefined,
+  site: Site,
+): boolean {
+  if (role === "ADMIN") return true;
+  if (role === "PIC Barat") return site === "BARAT";
+  if (role === "PIC Utara") return site === "UTARA";
+  return false;
+}
+
+export function allowedLocationsForRole(
+  role: string | null | undefined,
+): Location[] | null {
+  if (role === "PIC Barat") return ["BARAT", "BOTH"];
+  if (role === "PIC Utara") return ["UTARA", "BOTH"];
+  return null;
+}
 export type Role =
   | "PIC"
   | "MOVING_CAM"

@@ -11,6 +11,7 @@ import {
   Location,
   Member,
   SyncSpreadsheetResult,
+  allowedLocationsForRole,
   yearGroup,
 } from "@/lib/labels";
 import { downloadDashboardSummary } from "@/lib/dashboard-summary";
@@ -39,6 +40,15 @@ export default function DashboardPage() {
   const auth = useAuth();
   const guard = useGuard();
   const isAdmin = auth.ready && Boolean(auth.username);
+  const isFullAdmin = isAdmin && auth.role === "ADMIN";
+  const allowedLocations = useMemo(
+    () => (auth.ready ? allowedLocationsForRole(auth.role) : null),
+    [auth.ready, auth.role],
+  );
+  const locationOptions = useMemo<readonly LocationFilter[]>(() => {
+    if (!allowedLocations) return ["ALL", "BARAT", "UTARA", "BOTH"];
+    return ["ALL", ...allowedLocations];
+  }, [allowedLocations]);
   const now = useMemo(() => new Date(), []);
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
@@ -73,13 +83,23 @@ export default function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [year, month]);
+  }, [year, month, auth.ready, auth.role]);
+
+  const activeLocationFilter = locationOptions.includes(locationFilter)
+    ? locationFilter
+    : "ALL";
 
   const filteredMembers = useMemo(() => {
     if (!data) return [];
     const term = search.trim().toLowerCase();
     return data.members.filter((member) => {
-      if (locationFilter !== "ALL" && member.location !== locationFilter) {
+      if (allowedLocations && !allowedLocations.includes(member.location)) {
+        return false;
+      }
+      if (
+        activeLocationFilter !== "ALL" &&
+        member.location !== activeLocationFilter
+      ) {
         return false;
       }
       if (isAdmin && !matchesGroup(member, groupFilter)) return false;
@@ -89,7 +109,14 @@ export default function DashboardPage() {
         member.fullName.toLowerCase().includes(term)
       );
     });
-  }, [data, isAdmin, locationFilter, groupFilter, search]);
+  }, [
+    data,
+    isAdmin,
+    allowedLocations,
+    activeLocationFilter,
+    groupFilter,
+    search,
+  ]);
 
   const totalPages = Math.max(
     1,
@@ -198,7 +225,7 @@ export default function DashboardPage() {
               setMonth(nextMonth);
             }}
           />
-          {isAdmin && (
+          {isFullAdmin && (
             <Button
               type="button"
               variant="ghost"
@@ -313,8 +340,8 @@ export default function DashboardPage() {
       <section className="rounded-2xl border border-line bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
           <div className="flex flex-wrap items-center gap-2">
-            {(["ALL", "BARAT", "UTARA", "BOTH"] as const).map((loc) => {
-              const active = locationFilter === loc;
+            {locationOptions.map((loc) => {
+              const active = activeLocationFilter === loc;
               return (
                 <button
                   key={loc}

@@ -34,7 +34,7 @@ export class AuthController {
   ) {
     const result = await this.auth.login(dto.username, dto.password);
     response.cookie(AUTH_COOKIE, result.token, cookieOptions);
-    return { username: result.username };
+    return { username: result.username, role: result.role };
   }
 
   @Post('logout')
@@ -47,6 +47,9 @@ export class AuthController {
   @Get('me')
   @UseGuards(JwtAuthGuard)
   me(@Req() request: AuthRequest) {
-    return { username: request.user?.username ?? 'admin' };
+    return {
+      username: request.user?.username ?? 'admin',
+      role: request.user?.role ?? 'ADMIN',
+    };
   }
 }

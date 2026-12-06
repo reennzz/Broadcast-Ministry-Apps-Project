@@ -122,7 +122,8 @@ CREATE TABLE IF NOT EXISTS "Auth" (
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "Auth_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "Auth_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "Auth_role_check" CHECK ("role" IN ('ADMIN', 'PIC Barat', 'PIC Utara'))
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS "Auth_username_key" ON "Auth"("username");

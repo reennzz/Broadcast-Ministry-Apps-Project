@@ -21,7 +21,7 @@ export class AuthService {
         throw new UnauthorizedException('Nama pengguna atau kata sandi salah');
       }
       const token = this.jwt.sign({ username: user.username, role: user.role });
-      return { token, username: user.username };
+      return { token, username: user.username, role: user.role };
     }
 
     // Fallback to env admin credentials only when Auth table is empty
@@ -31,7 +31,7 @@ export class AuthService {
       const expectedPass = process.env.ADMIN_PASSWORD ?? 'broadcast';
       if (this.same(trimmedUser, expectedUser) && this.same(password, expectedPass)) {
         const token = this.jwt.sign({ username: expectedUser, role: 'ADMIN' });
-        return { token, username: expectedUser };
+        return { token, username: expectedUser, role: 'ADMIN' };
       }
     }
 

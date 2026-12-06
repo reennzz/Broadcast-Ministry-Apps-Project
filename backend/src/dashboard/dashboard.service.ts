@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Site } from '@prisma/client';
+import { allowedLocationsForAuthRole } from '../common/auth-roles';
 import { monthPrefix, yearPrefix } from '../common/dates';
 import { DatedDuty, dutyCountsForMembers } from '../common/duty-counts';
 import { PrismaService } from '../prisma/prisma.service';
@@ -9,13 +10,17 @@ import { fetchSpreadsheetData, norm } from './google-sheets';
 export class DashboardService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async summary(year: number, month: number) {
+  async summary(year: number, month: number, role?: string) {
     const prefix = yearPrefix(year);
     const monthKey = monthPrefix(year, month);
+    const allowedLocations = allowedLocationsForAuthRole(role);
     const [members, services, yearServiceCount, assignments, historical] =
       await Promise.all([
         this.prisma.member.findMany({
-          where: { active: true },
+          where: {
+            active: true,
+            ...(allowedLocations ? { location: { in: allowedLocations } } : {}),
+          },
           orderBy: { nickname: 'asc' },
         }),
         this.prisma.service.findMany({
@@ -105,7 +110,7 @@ export class DashboardService {
     };
   }
 
-  async syncFromSpreadsheet(year: number, month: number) {
+  async syncFromSpreadsheet(year: number, month: number, role?: string) {
     const parsed = await fetchSpreadsheetData();
 
     const stats = await this.prisma.$transaction(async (tx) => {
@@ -347,7 +352,7 @@ export class DashboardService {
       };
     }, { maxWait: 10000, timeout: 60000 });
 
-    const dashboard = await this.summary(year, month);
+    const dashboard = await this.summary(year, month, role);
     return {
       syncedAt: new Date().toISOString(),
       stats,

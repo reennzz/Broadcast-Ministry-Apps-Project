@@ -6,6 +6,7 @@ import { Button, MonthField, Notice, inputClass } from "@/components/ui";
 import { api } from "@/lib/api";
 import {
   Assignee,
+  canManageSite,
   formatLongDate,
   Member,
   monthBounds,
@@ -415,6 +416,8 @@ export default function JadwalPage() {
                     const theme = SITE_BOX_THEME[site];
                     const siteLit = Boolean(day.lit?.[site]);
                     const litBusy = busyKey === `lit:${day.date}:${site}`;
+                    const canEditSite =
+                      auth.ready && canManageSite(auth.role, site);
                     return (
                       <div
                         key={site}
@@ -433,7 +436,7 @@ export default function JadwalPage() {
                               </span>
                             )}
                           </div>
-                          {isAdmin && (
+                          {canEditSite && (
                             <button
                               type="button"
                               disabled={litBusy}
@@ -475,7 +478,7 @@ export default function JadwalPage() {
                                 >
                                   {ROLE_LABELS[role]}
                                 </span>
-                                {isAdmin ? (
+                                {canEditSite ? (
                                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                     {([0, 1] as const).map((idx) => {
                                       const position = (idx + 1) as 1 | 2;

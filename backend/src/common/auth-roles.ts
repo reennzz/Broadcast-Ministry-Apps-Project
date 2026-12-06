@@ -1,0 +1,45 @@
+import { ForbiddenException } from '@nestjs/common';
+import { Location, Site } from '@prisma/client';
+
+export const AUTH_ROLES = {
+  ADMIN: 'ADMIN',
+  PIC_BARAT: 'PIC Barat',
+  PIC_UTARA: 'PIC Utara',
+} as const;
+
+export type AuthRole = (typeof AUTH_ROLES)[keyof typeof AUTH_ROLES];
+
+/**
+ * Returns the member locations visible on the dashboard for the given auth role,
+ * or `null` when all locations should be shown.
+ */
+export function allowedLocationsForAuthRole(role?: string): Location[] | null {
+  if (role === AUTH_ROLES.PIC_BARAT) return [Location.BARAT, Location.BOTH];
+  if (role === AUTH_ROLES.PIC_UTARA) return [Location.UTARA, Location.BOTH];
+  return null;
+}
+
+/**
+ * Returns whether the given auth role is allowed to manage schedule assignments for `site`.
+ */
+export function canManageSiteForAuthRole(
+  role: string | undefined,
+  site: Site,
+): boolean {
+  if (role === AUTH_ROLES.ADMIN) return true;
+  if (role === AUTH_ROLES.PIC_BARAT) return site === Site.BARAT;
+  if (role === AUTH_ROLES.PIC_UTARA) return site === Site.UTARA;
+  return false;
+}
+
+/**
+ * Throws ForbiddenException if the given auth role cannot manage schedule slots for `site`.
+ */
+export function assertCanManageSite(role: string | undefined, site: Site) {
+  if (!canManageSiteForAuthRole(role, site)) {
+    const siteLabel = site === Site.BARAT ? 'Barat' : 'Utara';
+    throw new ForbiddenException(
+      `Peran ${role ?? 'ini'} hanya dapat mengatur jadwal lokasi ${site === Site.BARAT ? 'Utara' : 'Barat'} dan tidak dapat mengubah lokasi ${siteLabel}`,
+    );
+  }
+}

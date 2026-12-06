@@ -12,6 +12,7 @@ import { ApiError, api } from "@/lib/api";
 
 type AuthValue = {
   username: string | null;
+  role: string | null;
   ready: boolean;
   login: (username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -21,16 +22,23 @@ const AuthContext = createContext<AuthValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [username, setUsername] = useState<string | null>(null);
+  const [role, setRole] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    api<{ username: string }>("/auth/me")
+    api<{ username: string; role: string }>("/auth/me")
       .then((me) => {
-        if (!cancelled) setUsername(me.username);
+        if (!cancelled) {
+          setUsername(me.username);
+          setRole(me.role);
+        }
       })
       .catch(() => {
-        if (!cancelled) setUsername(null);
+        if (!cancelled) {
+          setUsername(null);
+          setRole(null);
+        }
       })
       .finally(() => {
         if (!cancelled) setReady(true);
@@ -43,20 +51,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AuthValue>(
     () => ({
       username,
+      role,
       ready,
       login: async (user, password) => {
-        const result = await api<{ username: string }>("/auth/login", {
-          method: "POST",
-          body: JSON.stringify({ username: user, password }),
-        });
+        const result = await api<{ username: string; role: string }>(
+          "/auth/login",
+          {
+            method: "POST",
+            body: JSON.stringify({ username: user, password }),
+          },
+        );
         setUsername(result.username);
+        setRole(result.role);
       },
       logout: async () => {
         await api("/auth/logout", { method: "POST" });
         setUsername(null);
+        setRole(null);
       },
     }),
-    [username, ready],
+    [username, role, ready],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
