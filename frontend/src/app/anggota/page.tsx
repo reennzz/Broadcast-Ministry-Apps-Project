@@ -224,22 +224,24 @@ export default function AnggotaPage() {
             Daftar Anggota
           </h1>
         </div>
-        <label className="flex items-center gap-2 text-sm text-black">
-          <span>Tahun hitungan:</span>
-          <input
-            type="number"
-            min={2020}
-            max={2100}
-            value={year}
-            onChange={(event) => {
-              const next = Number(event.target.value);
-              if (Number.isInteger(next) && next >= 2020 && next <= 2100) {
-                setYear(next);
-              }
-            }}
-            className={`${inputClass} w-24`}
-          />
-        </label>
+        {isAdmin && (
+          <label className="flex items-center gap-2 text-sm text-black">
+            <span>Tahun hitungan:</span>
+            <input
+              type="number"
+              min={2020}
+              max={2100}
+              value={year}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                if (Number.isInteger(next) && next >= 2020 && next <= 2100) {
+                  setYear(next);
+                }
+              }}
+              className={`${inputClass} w-24`}
+            />
+          </label>
+        )}
       </div>
 
       {error && <Notice>{error}</Notice>}
@@ -492,16 +494,24 @@ export default function AnggotaPage() {
           </p>
         ) : (
           <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+            <table
+              className={`w-full border-collapse text-left text-sm ${
+                isAdmin ? "min-w-[640px]" : "min-w-[420px]"
+              }`}
+            >
               <thead>
                 <tr className="border-b border-line text-xs uppercase tracking-wider text-muted">
                   <th className="py-2.5 pr-4 font-medium">Nama</th>
                   <th className="py-2.5 pr-4 font-medium">Lokasi</th>
                   <th className="py-2.5 pr-4 font-medium">Kemampuan</th>
-                  <th className="py-2.5 pr-4 font-medium">Layanan {year}</th>
-                  <th className="py-2.5 pr-4 font-medium">Status</th>
                   {isAdmin && (
-                    <th className="py-2.5 text-right font-medium">Aksi</th>
+                    <>
+                      <th className="py-2.5 pr-4 font-medium">
+                        Layanan {year}
+                      </th>
+                      <th className="py-2.5 pr-4 font-medium">Status</th>
+                      <th className="py-2.5 text-right font-medium">Aksi</th>
+                    </>
                   )}
                 </tr>
               </thead>
@@ -542,63 +552,55 @@ export default function AnggotaPage() {
                           )}
                         </div>
                       </td>
-                      <td className="py-3 pr-4">
-                        <span className="font-medium text-black">
-                          {member.yearCount} kali
-                        </span>{" "}
-                        <span className="text-xs text-muted">
-                          ({yearGroup(member.yearCount)})
-                        </span>
-                      </td>
-                      <td className="py-3 pr-4">
-                        {isAdmin ? (
-                          <select
-                            aria-label={`Status ${member.nickname}`}
-                            value={member.active ? "ACTIVE" : "INACTIVE"}
-                            disabled={busyMemberId === member.id}
-                            onChange={(event) =>
-                              void handleStatusChange(
-                                member,
-                                event.target.value === "ACTIVE",
-                              )
-                            }
-                            className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium outline-none transition disabled:cursor-not-allowed disabled:opacity-60 ${statusToneClass(
-                              member.active,
-                            )}`}
-                          >
-                            <option
-                              value="ACTIVE"
-                              className="bg-white text-green-700"
-                            >
-                              Aktif
-                            </option>
-                            <option
-                              value="INACTIVE"
-                              className="bg-white text-red-700"
-                            >
-                              Tidak Aktif
-                            </option>
-                          </select>
-                        ) : (
-                          <span
-                            className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusToneClass(
-                              member.active,
-                            )}`}
-                          >
-                            {member.active ? "Aktif" : "Tidak Aktif"}
-                          </span>
-                        )}
-                      </td>
                       {isAdmin && (
-                        <td className="py-3 text-right">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            onClick={() => startEdit(member)}
-                          >
-                            Ubah
-                          </Button>
-                        </td>
+                        <>
+                          <td className="py-3 pr-4">
+                            <span className="font-medium text-black">
+                              {member.yearCount} kali
+                            </span>{" "}
+                            <span className="text-xs text-muted">
+                              ({yearGroup(member.yearCount)})
+                            </span>
+                          </td>
+                          <td className="py-3 pr-4">
+                            <select
+                              aria-label={`Status ${member.nickname}`}
+                              value={member.active ? "ACTIVE" : "INACTIVE"}
+                              disabled={busyMemberId === member.id}
+                              onChange={(event) =>
+                                void handleStatusChange(
+                                  member,
+                                  event.target.value === "ACTIVE",
+                                )
+                              }
+                              className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium outline-none transition disabled:cursor-not-allowed disabled:opacity-60 ${statusToneClass(
+                                member.active,
+                              )}`}
+                            >
+                              <option
+                                value="ACTIVE"
+                                className="bg-white text-green-700"
+                              >
+                                Aktif
+                              </option>
+                              <option
+                                value="INACTIVE"
+                                className="bg-white text-red-700"
+                              >
+                                Tidak Aktif
+                              </option>
+                            </select>
+                          </td>
+                          <td className="py-3 text-right">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              onClick={() => startEdit(member)}
+                            >
+                              Ubah
+                            </Button>
+                          </td>
+                        </>
                       )}
                     </tr>
                   );
