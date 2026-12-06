@@ -15,6 +15,8 @@ import {
 } from "@/lib/labels";
 import { downloadDashboardSummary } from "@/lib/dashboard-summary";
 
+const USER_PAGE_SIZE = 10;
+
 type LocationFilter = "ALL" | Location;
 type GroupFilter = "ALL" | "ZERO" | "UP_TO_FIVE" | "MORE_THAN_FIVE";
 
@@ -43,6 +45,7 @@ export default function DashboardPage() {
   const [locationFilter, setLocationFilter] = useState<LocationFilter>("ALL");
   const [groupFilter, setGroupFilter] = useState<GroupFilter>("ALL");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -87,6 +90,22 @@ export default function DashboardPage() {
       );
     });
   }, [data, isAdmin, locationFilter, groupFilter, search]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredMembers.length / USER_PAGE_SIZE),
+  );
+  const currentPage = Math.min(page, totalPages);
+  const visibleMembers = useMemo(
+    () =>
+      isAdmin
+        ? filteredMembers
+        : filteredMembers.slice(
+            (currentPage - 1) * USER_PAGE_SIZE,
+            currentPage * USER_PAGE_SIZE,
+          ),
+    [filteredMembers, isAdmin, currentPage],
+  );
 
   const maxMonthCount = useMemo(
     () =>
@@ -300,7 +319,10 @@ export default function DashboardPage() {
                 <button
                   key={loc}
                   type="button"
-                  onClick={() => setLocationFilter(loc)}
+                  onClick={() => {
+                    setLocationFilter(loc);
+                    setPage(1);
+                  }}
                   className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
                     active
                       ? "bg-black text-white"
@@ -345,7 +367,10 @@ export default function DashboardPage() {
           <input
             type="search"
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
             placeholder="Cari nama anggota..."
             className="w-full rounded-lg border border-line bg-white px-3 py-1.5 text-sm text-foreground outline-none focus:border-black sm:w-56"
           />
@@ -381,7 +406,7 @@ export default function DashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-200">
-                {filteredMembers.map((member) => {
+                {visibleMembers.map((member) => {
                   const monthCount = member.monthCount ?? 0;
                   const monthBar = Math.round((monthCount / maxMonthCount) * 100);
                   const yearBar = Math.round((member.yearCount / maxYearCount) * 100);
@@ -464,6 +489,57 @@ export default function DashboardPage() {
                 })}
               </tbody>
             </table>
+
+            {!isAdmin && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-xs text-muted">
+                <span>
+                  Menampilkan {(currentPage - 1) * USER_PAGE_SIZE + 1}–
+                  {Math.min(
+                    currentPage * USER_PAGE_SIZE,
+                    filteredMembers.length,
+                  )}{" "}
+                  dari {filteredMembers.length} anggota
+                </span>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="px-2.5 py-1 text-xs"
+                    disabled={currentPage <= 1}
+                    onClick={() => setPage(currentPage - 1)}
+                  >
+                    Sebelumnya
+                  </Button>
+                  {Array.from(
+                    { length: totalPages },
+                    (_, index) => index + 1,
+                  ).map((pageNum) => (
+                    <button
+                      key={pageNum}
+                      type="button"
+                      onClick={() => setPage(pageNum)}
+                      className={`min-w-7 rounded-lg px-2 py-1 text-xs font-medium transition ${
+                        pageNum === currentPage
+                          ? "bg-black text-white"
+                          : "border border-line bg-white text-muted hover:text-black"
+                      }`}
+                    >
+                      {pageNum}
+                    </button>
+                  ))}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className="px-2.5 py-1 text-xs"
+                    disabled={currentPage >= totalPages}
+                    onClick={() => setPage(currentPage + 1)}
+                  >
+                    Berikutnya
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </section>
