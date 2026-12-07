@@ -168,60 +168,87 @@ export class ScheduleService {
     const feastDates = await fetchFeastDatesFromCalendar(from, to);
     const feastSet = new Set(feastDates);
 
-    const { added, removed } = await this.prisma.$transaction(async (tx) => {
-      const existingInRange = await tx.service.findMany({
-        where: { date: { gte: from, lte: to } },
-        include: {
-          _count: {
-            select: {
-              assignments: true,
-              links: true,
-              historicalDuties: true,
+    const { added, removed } = await this.prisma.$transaction(
+      async (tx) => {
+        const existingInRange = await tx.service.findMany({
+          where: { date: { gte: from, lte: to } },
+          include: {
+            _count: {
+              select: {
+                assignments: true,
+                links: true,
+                historicalDuties: true,
+              },
             },
           },
-        },
-      });
-      const existingByDate = new Map(
-        existingInRange.map((service) => [service.date, service]),
-      );
+        });
+        const existingByDate = new Map(
+          existingInRange.map((service) => [service.date, service]),
+        );
 
-      const addedDates: string[] = [];
-      for (const date of feastDates) {
-        const current = existingByDate.get(date);
-        if (!current) {
-          await tx.service.create({ data: { date, onSchedule: true } });
-          addedDates.push(date);
-        } else if (!current.onSchedule) {
-          await tx.service.update({
-            where: { id: current.id },
+        const toCreate: string[] = [];
+        const toReactivateIds: string[] = [];
+        const addedDates: string[] = [];
+
+        for (const date of feastDates) {
+          const current = existingByDate.get(date);
+          if (!current) {
+            toCreate.push(date);
+            addedDates.push(date);
+          } else if (!current.onSchedule) {
+            toReactivateIds.push(current.id);
+            addedDates.push(date);
+          }
+        }
+
+        const toHideIds: string[] = [];
+        const toDeleteIds: string[] = [];
+        const removedDates: string[] = [];
+
+        for (const service of existingInRange) {
+          if (!service.onSchedule || feastSet.has(service.date)) continue;
+          const hasData =
+            service.litBarat ||
+            service.litUtara ||
+            service._count.assignments > 0 ||
+            service._count.links > 0 ||
+            service._count.historicalDuties > 0;
+          if (hasData) {
+            toHideIds.push(service.id);
+          } else {
+            toDeleteIds.push(service.id);
+          }
+          removedDates.push(service.date);
+        }
+
+        if (toCreate.length > 0) {
+          await tx.service.createMany({
+            data: toCreate.map((date) => ({ date, onSchedule: true })),
+            skipDuplicates: true,
+          });
+        }
+        if (toReactivateIds.length > 0) {
+          await tx.service.updateMany({
+            where: { id: { in: toReactivateIds } },
             data: { onSchedule: true },
           });
-          addedDates.push(date);
         }
-      }
-
-      const removedDates: string[] = [];
-      for (const service of existingInRange) {
-        if (!service.onSchedule || feastSet.has(service.date)) continue;
-        const hasData =
-          service.litBarat ||
-          service.litUtara ||
-          service._count.assignments > 0 ||
-          service._count.links > 0 ||
-          service._count.historicalDuties > 0;
-        if (hasData) {
-          await tx.service.update({
-            where: { id: service.id },
+        if (toHideIds.length > 0) {
+          await tx.service.updateMany({
+            where: { id: { in: toHideIds } },
             data: { onSchedule: false },
           });
-        } else {
-          await tx.service.delete({ where: { id: service.id } });
         }
-        removedDates.push(service.date);
-      }
+        if (toDeleteIds.length > 0) {
+          await tx.service.deleteMany({
+            where: { id: { in: toDeleteIds } },
+          });
+        }
 
-      return { added: addedDates, removed: removedDates };
-    });
+        return { added: addedDates, removed: removedDates };
+      },
+      { timeout: 15000 },
+    );
 
     const days = await this.list();
     return {
