@@ -145,7 +145,6 @@ Broadcast Ministry Apps Project/
 ├── frontend/         → Tampilan web (Next.js + Tailwind)
 │   └── src/app/      → Halaman-halaman aplikasi
 │
-├── data/             → File data pendukung
 │
 └── README.md         → File ini
 ```
