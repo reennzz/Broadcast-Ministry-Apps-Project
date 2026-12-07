@@ -7,7 +7,20 @@ export const AUTH_ROLES = {
   PIC_UTARA: 'PIC Utara',
 } as const;
 
+export const MAINTENANCE_ALLOWED_USERNAMES = ['admin', 'darren'] as const;
+
 export type AuthRole = (typeof AUTH_ROLES)[keyof typeof AUTH_ROLES];
+
+/**
+ * Returns whether the given username is allowed to toggle maintenance mode
+ * and bypass the maintenance lock.
+ */
+export function canManageMaintenance(username?: string | null): boolean {
+  if (!username) return false;
+  return MAINTENANCE_ALLOWED_USERNAMES.includes(
+    username.trim().toLowerCase() as (typeof MAINTENANCE_ALLOWED_USERNAMES)[number],
+  );
+}
 
 /**
  * Returns the member locations visible on the dashboard for the given auth role,

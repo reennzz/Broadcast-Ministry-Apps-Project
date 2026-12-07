@@ -9,6 +9,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { SkipMaintenance } from '../maintenance/maintenance.guard';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { AUTH_COOKIE, JwtAuthGuard } from './jwt-auth.guard';
@@ -23,6 +24,7 @@ const cookieOptions = {
 };
 
 @Controller('auth')
+@SkipMaintenance()
 export class AuthController {
   constructor(private readonly auth: AuthService) { }
 

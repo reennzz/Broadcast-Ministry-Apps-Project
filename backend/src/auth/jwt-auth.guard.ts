@@ -20,7 +20,7 @@ export type AuthRequest = Request & {
   user?: AuthUser;
 };
 
-function extractToken(request: AuthRequest): string | undefined {
+export function extractToken(request: AuthRequest): string | undefined {
   const header = request.headers.authorization;
   const bearer = header?.startsWith('Bearer ') ? header.slice(7) : undefined;
   const cookies = request.cookies as Record<string, unknown> | undefined;
@@ -31,7 +31,7 @@ function extractToken(request: AuthRequest): string | undefined {
   return cookieToken ?? bearer;
 }
 
-async function resolveAuthUser(
+export async function resolveAuthUser(
   jwt: JwtService,
   prisma: PrismaService,
   token: string,

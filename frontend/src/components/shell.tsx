@@ -56,7 +56,38 @@ export function Shell({ children }: { children: React.ReactNode }) {
         })}
       </nav>
 
-      <div className="mt-auto border-t border-neutral-800 pt-4">
+      <div className="mt-auto space-y-2 border-t border-neutral-800 pt-4">
+        {auth.ready && auth.canManageMaintenance && (
+          <button
+            type="button"
+            disabled={auth.maintenanceBusy}
+            aria-pressed={auth.maintenance}
+            onClick={() => {
+              void auth.toggleMaintenance();
+            }}
+            className={`flex w-full items-center justify-between rounded-full px-4 py-2 text-left text-sm transition disabled:opacity-50 ${
+              auth.maintenance
+                ? "bg-amber-400 font-semibold text-black hover:bg-amber-300"
+                : "border border-neutral-700 text-neutral-200 hover:bg-neutral-800 hover:text-white"
+            }`}
+          >
+            <span>Maintenance</span>
+            <span
+              className={`rounded-full px-2 py-0.5 text-[11px] font-bold tracking-wide ${
+                auth.maintenance
+                  ? "bg-black text-amber-300"
+                  : "bg-neutral-800 text-neutral-300"
+              }`}
+            >
+              {auth.maintenanceBusy
+                ? "..."
+                : auth.maintenance
+                  ? "ON"
+                  : "OFF"}
+            </span>
+          </button>
+        )}
+
         {auth.ready && auth.username ? (
           <button
             type="button"
@@ -84,6 +115,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </div>
     </div>
   );
+
+  const showMaintenancePopup =
+    auth.ready &&
+    auth.maintenanceReady &&
+    auth.maintenance &&
+    !auth.canManageMaintenance &&
+    !pathname.startsWith("/login");
 
   return (
     <div className="min-h-screen md:flex">
@@ -127,8 +165,83 @@ export function Shell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <main className="min-w-0 flex-1 px-4 py-8 md:px-8">
-        <div className="mx-auto max-w-6xl">{children}</div>
+        <div className="mx-auto max-w-6xl">
+          {auth.canManageMaintenance && auth.maintenance && (
+            <div
+              role="status"
+              className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400 bg-amber-50 px-4 py-2.5 text-sm text-amber-950"
+            >
+              <span>
+                <strong>Mode Maintenance aktif</strong> — pengguna lain melihat
+                notifikasi &ldquo;Under Maintenance&rdquo;.
+              </span>
+              <button
+                type="button"
+                disabled={auth.maintenanceBusy}
+                onClick={() => void auth.toggleMaintenance()}
+                className="rounded-lg bg-black px-3 py-1 text-xs font-semibold text-amber-300 transition hover:bg-neutral-800 disabled:opacity-50"
+              >
+                {auth.maintenanceBusy ? "Memproses..." : "Matikan Maintenance"}
+              </button>
+            </div>
+          )}
+          {children}
+        </div>
       </main>
+
+      {showMaintenancePopup && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="maintenance-title"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-line bg-card p-6 text-center shadow-2xl">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-neutral-300 bg-neutral-100 text-black">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-6 w-6"
+                aria-hidden="true"
+              >
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+              </svg>
+            </div>
+            <h2
+              id="maintenance-title"
+              className="mt-4 font-display text-2xl font-bold text-ink"
+            >
+              Under Maintenance
+            </h2>
+            <p className="mt-2 text-sm text-muted">
+              Sistem sedang dalam pemeliharaan. Anda tidak dapat melakukan
+              aktivitas apa pun untuk sementara waktu.
+            </p>
+            <div className="mt-5 flex justify-center gap-3 text-xs">
+              {auth.username ? (
+                <button
+                  type="button"
+                  onClick={() => void auth.logout()}
+                  className="text-muted underline underline-offset-4 hover:text-ink"
+                >
+                  Keluar ({auth.username})
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="text-muted underline underline-offset-4 hover:text-ink"
+                >
+                  Masuk Admin
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
