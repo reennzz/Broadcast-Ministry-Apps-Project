@@ -370,7 +370,7 @@ export async function downloadDashboardSummary(
   ctx.fillStyle = "#525252";
   ctx.font = `700 11px ${FONT_STACK}`;
   ctx.fillText(
-    "BROADCAST TEAM LOJF  •  MONTHLY SERVING REPORT",
+    "BROADCAST TEAM APP  •  FEAST JAKARTA  •  MONTHLY SERVING REPORT",
     OUTER_PAD,
     OUTER_PAD,
   );

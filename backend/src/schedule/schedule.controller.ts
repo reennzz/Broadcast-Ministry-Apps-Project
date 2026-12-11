@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Post,
   Put,
@@ -10,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { AuthRequest } from '../auth/jwt-auth.guard';
-import { assertCanManageSite } from '../common/auth-roles';
+import { AUTH_ROLES, assertCanManageSite } from '../common/auth-roles';
 import {
   CreateDateDto,
   SetLinkDto,
@@ -37,7 +38,12 @@ export class ScheduleController {
 
   @Post('sync-calendar')
   @UseGuards(JwtAuthGuard)
-  syncCalendar(@Body() dto: SyncCalendarDto) {
+  syncCalendar(@Req() request: AuthRequest, @Body() dto: SyncCalendarDto) {
+    if (request.user?.role !== AUTH_ROLES.ADMIN) {
+      throw new ForbiddenException(
+        'Hanya admin yang dapat menyinkronkan kalender',
+      );
+    }
     return this.schedule.syncFromCalendar(dto.from, dto.to);
   }
 

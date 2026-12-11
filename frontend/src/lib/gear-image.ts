@@ -224,7 +224,7 @@ export async function downloadGearImage(
   ctx.fillStyle = "#525252";
   ctx.font = `600 11px ${FONT_STACK}`;
   ctx.textBaseline = "top";
-  ctx.fillText("BROADCAST TEAM  •  INVENTARIS PERALATAN", outerPad, outerPad);
+  ctx.fillText("BROADCAST TEAM APP  •  INVENTARIS PERALATAN", outerPad, outerPad);
 
   ctx.fillStyle = "#0a0a0a";
   ctx.font = `700 26px ${FONT_STACK}`;

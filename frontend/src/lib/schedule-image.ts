@@ -257,7 +257,7 @@ export async function downloadScheduleImage(
   ctx.fillStyle = "#525252";
   ctx.font = `600 11px ${FONT_STACK}`;
   ctx.textBaseline = "top";
-  ctx.fillText("BROADCAST TEAM  •  SERVING SCHEDULE", outerPad, outerPad);
+  ctx.fillText("BROADCAST TEAM APP  •  SERVING SCHEDULE", outerPad, outerPad);
 
   ctx.fillStyle = "#0a0a0a";
   ctx.font = `700 26px ${FONT_STACK}`;

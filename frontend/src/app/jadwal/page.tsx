@@ -73,10 +73,11 @@ export default function JadwalPage() {
   const auth = useAuth();
   const guard = useGuard();
   const isAdmin = auth.ready && Boolean(auth.username);
+  const canViewAllDates = auth.ready && auth.role === "ADMIN";
   const now = useMemo(() => new Date(), []);
 
   const [filterMode, setFilterMode] = useState<"ALL" | "MONTH">("ALL");
-  const activeFilterMode = isAdmin ? filterMode : "MONTH";
+  const activeFilterMode = canViewAllDates ? filterMode : "MONTH";
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
 
@@ -286,7 +287,7 @@ export default function JadwalPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {isAdmin && (
+          {canViewAllDates && (
             <Button
               type="button"
               variant="ghost"
@@ -327,7 +328,7 @@ export default function JadwalPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
-          {isAdmin && (
+          {canViewAllDates && (
             <div className="flex flex-wrap items-center gap-1.5">
               <FilterPill
                 active={activeFilterMode === "ALL"}
@@ -343,7 +344,7 @@ export default function JadwalPage() {
               </FilterPill>
             </div>
           )}
-          {!isAdmin && (
+          {!canViewAllDates && (
             <span className="text-xs font-medium text-muted">Bulan:</span>
           )}
           {activeFilterMode === "MONTH" && (
@@ -379,9 +380,11 @@ export default function JadwalPage() {
         </div>
       ) : days.length === 0 ? (
         <div className="rounded-2xl border border-line bg-white p-10 text-center text-sm text-muted">
-          {isAdmin
+          {canViewAllDates
             ? "Belum ada tanggal Feast di rentang ini. Tambahkan tanggal baru di atas atau pilih \u201CSemua Tanggal\u201D."
-            : "Belum ada jadwal Feast di bulan ini."}
+            : isAdmin
+              ? "Belum ada tanggal Feast di bulan ini. Tambahkan tanggal baru di atas."
+              : "Belum ada jadwal Feast di bulan ini."}
         </div>
       ) : (
         <div className="space-y-5">

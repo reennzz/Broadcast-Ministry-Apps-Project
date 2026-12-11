@@ -4,9 +4,9 @@ import { Shell } from "@/components/shell";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Broadcast Team",
+  title: "Broadcast Team App",
   description:
-    "Jadwal pelayanan, progres bulanan, dan katalog gear Broadcast Team.",
+    "Jadwal pelayanan, progres bulanan, dan katalog gear Broadcast Team App.",
 };
 
 export default function RootLayout({

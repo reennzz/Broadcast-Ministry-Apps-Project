@@ -15,6 +15,7 @@ import {
   LOCATION_LABELS,
   Location,
   Member,
+  allowedLocationsForRole,
   yearGroup,
 } from "@/lib/labels";
 
@@ -50,7 +51,17 @@ const EMPTY_FORM: MemberFormState = {
 export default function AnggotaPage() {
   const auth = useAuth();
   const guard = useGuard();
-  const isAdmin = auth.ready && Boolean(auth.username);
+  const isLoggedIn = auth.ready && Boolean(auth.username);
+  const canManageMembers = auth.ready && auth.role === "ADMIN";
+  const canViewMemberDetails = isLoggedIn;
+  const allowedLocations = useMemo(
+    () => (auth.ready ? allowedLocationsForRole(auth.role) : null),
+    [auth.ready, auth.role],
+  );
+  const locationOptions = useMemo<readonly ("ALL" | Location)[]>(() => {
+    if (!allowedLocations) return ["ALL", "BARAT", "UTARA", "BOTH"];
+    return ["ALL", ...allowedLocations];
+  }, [allowedLocations]);
   const currentYear = useMemo(() => new Date().getFullYear(), []);
   const [year, setYear] = useState(currentYear);
   const [members, setMembers] = useState<Member[]>([]);
@@ -86,17 +97,27 @@ export default function AnggotaPage() {
     void loadMembers();
   }, [loadMembers]);
 
+  const activeLocationFilter = locationOptions.includes(locationFilter)
+    ? locationFilter
+    : "ALL";
+
   const filtered = useMemo(() => {
     const term = search.trim().toLowerCase();
     return members.filter((member) => {
-      if (isAdmin) {
+      if (allowedLocations && !allowedLocations.includes(member.location)) {
+        return false;
+      }
+      if (canViewMemberDetails) {
         if (statusFilter === "ACTIVE" && !member.active) return false;
         if (statusFilter === "INACTIVE" && member.active) return false;
         if (roleFilter === "CAMPER" && !member.canCamper) return false;
         if (roleFilter === "PIC" && !member.isPic) return false;
         if (roleFilter === "SWITCHER" && !member.canSwitcher) return false;
       }
-      if (locationFilter !== "ALL" && member.location !== locationFilter) {
+      if (
+        activeLocationFilter !== "ALL" &&
+        member.location !== activeLocationFilter
+      ) {
         return false;
       }
       if (!term) return true;
@@ -105,16 +126,24 @@ export default function AnggotaPage() {
         member.fullName.toLowerCase().includes(term)
       );
     });
-  }, [members, isAdmin, statusFilter, locationFilter, roleFilter, search]);
+  }, [
+    members,
+    canViewMemberDetails,
+    allowedLocations,
+    statusFilter,
+    activeLocationFilter,
+    roleFilter,
+    search,
+  ]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   const visibleMembers = useMemo(
     () =>
-      isAdmin
+      canViewMemberDetails
         ? filtered
         : filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize),
-    [filtered, isAdmin, currentPage, pageSize],
+    [filtered, canViewMemberDetails, currentPage, pageSize],
   );
 
   function startEdit(member: Member) {
@@ -231,7 +260,7 @@ export default function AnggotaPage() {
             Daftar Anggota
           </h1>
         </div>
-        {isAdmin && (
+        {canViewMemberDetails && (
           <label className="flex items-center gap-2 text-sm text-black">
             <span>Tahun hitungan:</span>
             <input
@@ -258,7 +287,7 @@ export default function AnggotaPage() {
         </p>
       )}
 
-      {isAdmin && (
+      {canManageMembers && (
         <section className="rounded-2xl border border-line bg-white p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="font-display text-xl font-bold text-black">
@@ -410,8 +439,9 @@ export default function AnggotaPage() {
             />
             <div className="flex items-center gap-2 text-xs text-muted">
               <span className="tabular-nums">{filtered.length} anggota</span>
-              {(locationFilter !== "ALL" ||
-                (isAdmin && (roleFilter !== "ALL" || statusFilter !== "ALL")) ||
+              {(activeLocationFilter !== "ALL" ||
+                (canViewMemberDetails &&
+                  (roleFilter !== "ALL" || statusFilter !== "ALL")) ||
                 search.trim() !== "") && (
                 <Button
                   type="button"
@@ -436,10 +466,10 @@ export default function AnggotaPage() {
               <span className="mr-1 text-xs font-medium text-muted">
                 Lokasi:
               </span>
-              {(["ALL", "BARAT", "UTARA", "BOTH"] as const).map((loc) => (
+              {locationOptions.map((loc) => (
                 <FilterPill
                   key={loc}
-                  active={locationFilter === loc}
+                  active={activeLocationFilter === loc}
                   onClick={() => {
                     setLocationFilter(loc);
                     setPage(1);
@@ -450,7 +480,7 @@ export default function AnggotaPage() {
               ))}
             </div>
 
-            {isAdmin && (
+            {canViewMemberDetails && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="mr-1 text-xs font-medium text-muted">
                   Peran:
@@ -474,7 +504,7 @@ export default function AnggotaPage() {
               </div>
             )}
 
-            {isAdmin && (
+            {canViewMemberDetails && (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="mr-1 text-xs font-medium text-muted">
                   Status:
@@ -499,7 +529,7 @@ export default function AnggotaPage() {
           </div>
         </div>
 
-        {loading ? (
+        {loading || !auth.ready ? (
           <p className="py-8 text-center text-sm text-muted">
             Memuat daftar anggota...
           </p>
@@ -511,7 +541,7 @@ export default function AnggotaPage() {
           <div className="mt-4 overflow-x-auto">
             <table
               className={`w-full border-collapse text-left text-sm ${
-                isAdmin ? "min-w-[640px]" : "min-w-[420px]"
+                canViewMemberDetails ? "min-w-[640px]" : "min-w-[420px]"
               }`}
             >
               <thead>
@@ -519,14 +549,16 @@ export default function AnggotaPage() {
                   <th className="py-2.5 pr-4 font-medium">Nama</th>
                   <th className="py-2.5 pr-4 font-medium">Lokasi</th>
                   <th className="py-2.5 pr-4 font-medium">Kemampuan</th>
-                  {isAdmin && (
+                  {canViewMemberDetails && (
                     <>
                       <th className="py-2.5 pr-4 font-medium">
                         Layanan {year}
                       </th>
                       <th className="py-2.5 pr-4 font-medium">Status</th>
-                      <th className="py-2.5 text-right font-medium">Aksi</th>
                     </>
+                  )}
+                  {canManageMembers && (
+                    <th className="py-2.5 text-right font-medium">Aksi</th>
                   )}
                 </tr>
               </thead>
@@ -567,7 +599,7 @@ export default function AnggotaPage() {
                           )}
                         </div>
                       </td>
-                      {isAdmin && (
+                      {canViewMemberDetails && (
                         <>
                           <td className="py-3 pr-4">
                             <span className="font-medium text-black">
@@ -578,45 +610,57 @@ export default function AnggotaPage() {
                             </span>
                           </td>
                           <td className="py-3 pr-4">
-                            <select
-                              aria-label={`Status ${member.nickname}`}
-                              value={member.active ? "ACTIVE" : "INACTIVE"}
-                              disabled={busyMemberId === member.id}
-                              onChange={(event) =>
-                                void handleStatusChange(
-                                  member,
-                                  event.target.value === "ACTIVE",
-                                )
-                              }
-                              className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium outline-none transition disabled:cursor-not-allowed disabled:opacity-60 ${statusToneClass(
-                                member.active,
-                              )}`}
-                            >
-                              <option
-                                value="ACTIVE"
-                                className="bg-white text-green-700"
+                            {canManageMembers ? (
+                              <select
+                                aria-label={`Status ${member.nickname}`}
+                                value={member.active ? "ACTIVE" : "INACTIVE"}
+                                disabled={busyMemberId === member.id}
+                                onChange={(event) =>
+                                  void handleStatusChange(
+                                    member,
+                                    event.target.value === "ACTIVE",
+                                  )
+                                }
+                                className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium outline-none transition disabled:cursor-not-allowed disabled:opacity-60 ${statusToneClass(
+                                  member.active,
+                                )}`}
                               >
-                                Aktif
-                              </option>
-                              <option
-                                value="INACTIVE"
-                                className="bg-white text-red-700"
+                                <option
+                                  value="ACTIVE"
+                                  className="bg-white text-green-700"
+                                >
+                                  Aktif
+                                </option>
+                                <option
+                                  value="INACTIVE"
+                                  className="bg-white text-red-700"
+                                >
+                                  Tidak Aktif
+                                </option>
+                              </select>
+                            ) : (
+                              <span
+                                className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusToneClass(
+                                  member.active,
+                                )}`}
                               >
-                                Tidak Aktif
-                              </option>
-                            </select>
-                          </td>
-                          <td className="py-3 text-right">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => startEdit(member)}
-                            >
-                              Ubah
-                            </Button>
+                                {member.active ? "Aktif" : "Tidak Aktif"}
+                              </span>
+                            )}
                           </td>
                         </>
+                      )}
+                      {canManageMembers && (
+                        <td className="py-3 text-right">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => startEdit(member)}
+                          >
+                            Ubah
+                          </Button>
+                        </td>
                       )}
                     </tr>
                   );
@@ -624,7 +668,7 @@ export default function AnggotaPage() {
               </tbody>
             </table>
 
-            {!isAdmin && (
+            {!canViewMemberDetails && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-xs text-muted">
                 <div className="flex flex-wrap items-center gap-3">
                   <span>

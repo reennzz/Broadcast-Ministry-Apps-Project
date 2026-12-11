@@ -2,16 +2,26 @@ import {
   BadRequestException,
   Body,
   Controller,
+  ForbiddenException,
   Get,
   Param,
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import type { AuthRequest } from '../auth/jwt-auth.guard';
+import { AUTH_ROLES } from '../common/auth-roles';
 import { CreateMemberDto, UpdateMemberDto } from './dto/member.dto';
 import { MembersService } from './members.service';
+
+function assertAdminCanManageMembers(role?: string) {
+  if (role !== AUTH_ROLES.ADMIN) {
+    throw new ForbiddenException('Hanya admin yang dapat mengubah data anggota');
+  }
+}
 
 @Controller('members')
 export class MembersController {
@@ -24,13 +34,19 @@ export class MembersController {
 
   @Post()
   @UseGuards(JwtAuthGuard)
-  create(@Body() dto: CreateMemberDto) {
+  create(@Req() request: AuthRequest, @Body() dto: CreateMemberDto) {
+    assertAdminCanManageMembers(request.user?.role);
     return this.members.create(dto);
   }
 
   @Patch(':id')
   @UseGuards(JwtAuthGuard)
-  update(@Param('id') id: string, @Body() dto: UpdateMemberDto) {
+  update(
+    @Req() request: AuthRequest,
+    @Param('id') id: string,
+    @Body() dto: UpdateMemberDto,
+  ) {
+    assertAdminCanManageMembers(request.user?.role);
     return this.members.update(id, dto);
   }
 

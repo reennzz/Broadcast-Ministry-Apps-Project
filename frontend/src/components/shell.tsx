@@ -26,10 +26,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
         className="px-2 pb-6"
       >
         <p className="font-display text-xl font-bold leading-none">
-          Broadcast Team
+          Broadcast Team App
         </p>
         <p className="mt-1 text-[11px] tracking-[0.18em] text-neutral-400">
-          LOJF CAMPER
+          FEAST JAKARTA
         </p>
       </Link>
 
@@ -129,10 +129,10 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <header className="flex items-center justify-between border-b border-neutral-800 bg-black px-4 py-3 text-white md:hidden">
         <Link href="/" onClick={() => setMobileOpen(false)}>
           <p className="font-display text-lg font-bold leading-none">
-            Broadcast Team
+            Broadcast Team App
           </p>
           <p className="mt-1 text-[10px] tracking-[0.18em] text-neutral-400">
-            LOJF CAMPER
+            FEAST JAKARTA
           </p>
         </Link>
         <button
