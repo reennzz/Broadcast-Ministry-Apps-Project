@@ -40,3 +40,8 @@ button,
 textarea {
   font-family: inherit;
 }
+
+::selection {
+  background: var(--foreground);
+  color: var(--background);
+}

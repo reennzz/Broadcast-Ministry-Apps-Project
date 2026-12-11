@@ -3,7 +3,14 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { errorMessage, useAuth, useGuard } from "@/components/auth-provider";
-import { Button, MonthField, Notice } from "@/components/ui";
+import {
+  Button,
+  FilterPill,
+  MonthField,
+  Notice,
+  SearchField,
+  buttonStyles,
+} from "@/components/ui";
 import { api } from "@/lib/api";
 import {
   DashboardData,
@@ -200,7 +207,7 @@ export default function DashboardPage() {
             Dashboard {monthLabel}
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <MonthField
             year={year}
             month={month}
@@ -230,10 +237,7 @@ export default function DashboardPage() {
                 : "Download Monthly Report"}
             </Button>
           )}
-          <Link
-            href="/jadwal"
-            className="rounded-lg border border-line bg-white px-3 py-2 text-sm font-medium text-black hover:bg-neutral-100"
-          >
+          <Link href="/jadwal" className={buttonStyles({ variant: "ghost" })}>
             Buka Jadwal
           </Link>
         </div>
@@ -323,31 +327,56 @@ export default function DashboardPage() {
 
       {isAdmin && (
       <section className="rounded-2xl border border-line bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-          <div className="flex flex-wrap items-center gap-2">
-            {locationOptions.map((loc) => {
-              const active = activeLocationFilter === loc;
-              return (
-                <button
-                  key={loc}
+        <div className="space-y-3 border-b border-line pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SearchField
+              value={search}
+              onChange={setSearch}
+              placeholder="Cari nama anggota..."
+            />
+            <div className="flex items-center gap-2 text-xs text-muted">
+              <span className="tabular-nums">
+                {filteredMembers.length} anggota
+              </span>
+              {(activeLocationFilter !== "ALL" ||
+                groupFilter !== "ALL" ||
+                search.trim() !== "") && (
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="sm"
                   onClick={() => {
-                    setLocationFilter(loc);
+                    setLocationFilter("ALL");
+                    setGroupFilter("ALL");
+                    setSearch("");
                   }}
-                  className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                    active
-                      ? "bg-black text-white"
-                      : "border border-line bg-white text-muted hover:text-black"
-                  }`}
                 >
-                  {loc === "ALL" ? "Semua Lokasi" : LOCATION_LABELS[loc]}
-                </button>
-              );
-            })}
+                  Reset Filter
+                </Button>
+              )}
+            </div>
           </div>
 
-          {isAdmin && (
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-xs font-medium text-muted">
+                Lokasi:
+              </span>
+              {locationOptions.map((loc) => (
+                <FilterPill
+                  key={loc}
+                  active={activeLocationFilter === loc}
+                  onClick={() => setLocationFilter(loc)}
+                >
+                  {loc === "ALL" ? "Semua Lokasi" : LOCATION_LABELS[loc]}
+                </FilterPill>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-xs font-medium text-muted">
+                Kelompok:
+              </span>
               {(
                 [
                   { key: "ALL", label: "Semua Kelompok" },
@@ -355,35 +384,17 @@ export default function DashboardPage() {
                   { key: "UP_TO_FIVE", label: "Sampai 5 kali" },
                   { key: "MORE_THAN_FIVE", label: "Lebih dari 5" },
                 ] as const
-              ).map((item) => {
-                const active = groupFilter === item.key;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => setGroupFilter(item.key)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                      active
-                        ? "bg-black text-white"
-                        : "border border-line bg-white text-muted hover:text-black"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
+              ).map((item) => (
+                <FilterPill
+                  key={item.key}
+                  active={groupFilter === item.key}
+                  onClick={() => setGroupFilter(item.key)}
+                >
+                  {item.label}
+                </FilterPill>
+              ))}
             </div>
-          )}
-
-          <input
-            type="search"
-            value={search}
-            onChange={(event) => {
-              setSearch(event.target.value);
-            }}
-            placeholder="Cari nama anggota..."
-            className="w-full rounded-lg border border-line bg-white px-3 py-1.5 text-sm text-foreground outline-none focus:border-black sm:w-56"
-          />
+          </div>
         </div>
 
         {loading && !data ? (
@@ -459,7 +470,7 @@ export default function DashboardPage() {
                         <>
                           <td className="py-3 pr-4">
                             <div className="flex items-center gap-2">
-                              <span className="w-6 font-medium text-black">
+                              <span className="w-6 font-medium tabular-nums text-black">
                                 {monthCount}
                               </span>
                               <div className="h-2.5 w-24 overflow-hidden rounded-full bg-neutral-200">
@@ -472,7 +483,7 @@ export default function DashboardPage() {
                           </td>
                           <td className="py-3 pr-4">
                             <div className="flex items-center gap-2">
-                              <span className="w-6 font-medium text-black">
+                              <span className="w-6 font-medium tabular-nums text-black">
                                 {member.yearCount}
                               </span>
                               <div className="h-2.5 w-24 overflow-hidden rounded-full bg-neutral-200">

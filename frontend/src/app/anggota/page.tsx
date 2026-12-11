@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { errorMessage, useAuth, useGuard } from "@/components/auth-provider";
-import { Button, Field, Notice, inputClass } from "@/components/ui";
+import {
+  Button,
+  Field,
+  FilterPill,
+  Notice,
+  SearchField,
+  inputClass,
+} from "@/components/ui";
 import { api } from "@/lib/api";
 import {
   LOCATION_LABELS,
@@ -351,8 +358,9 @@ export default function AnggotaPage() {
             <div className="inline-flex items-center gap-1 rounded-full border border-line bg-neutral-50 p-0.5">
               <button
                 type="button"
+                aria-pressed={form.active}
                 onClick={() => setForm((prev) => ({ ...prev, active: true }))}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-black/25 ${
                   form.active
                     ? "border border-green-300 bg-green-50 text-green-700"
                     : "text-muted hover:text-black"
@@ -362,8 +370,9 @@ export default function AnggotaPage() {
               </button>
               <button
                 type="button"
+                aria-pressed={!form.active}
                 onClick={() => setForm((prev) => ({ ...prev, active: false }))}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-black/25 ${
                   !form.active
                     ? "border border-red-300 bg-red-50 text-red-700"
                     : "text-muted hover:text-black"
@@ -388,99 +397,105 @@ export default function AnggotaPage() {
       )}
 
       <section className="rounded-2xl border border-line bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-medium text-muted">Lokasi Feast:</span>
-            {(["ALL", "BARAT", "UTARA", "BOTH"] as const).map((loc) => (
-              <button
-                key={loc}
-                type="button"
-                onClick={() => {
-                  setLocationFilter(loc);
-                  setPage(1);
-                }}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                  locationFilter === loc
-                    ? "bg-black text-white"
-                    : "border border-line bg-white text-muted hover:text-black"
-                }`}
-              >
-                {loc === "ALL" ? "Semua Lokasi" : LOCATION_LABELS[loc]}
-              </button>
-            ))}
+        <div className="space-y-3 border-b border-line pb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <SearchField
+              value={search}
+              onChange={(next) => {
+                setSearch(next);
+                setPage(1);
+              }}
+              ariaLabel="Cari nama"
+              placeholder="Cari nama..."
+            />
+            <div className="flex items-center gap-2 text-xs text-muted">
+              <span className="tabular-nums">{filtered.length} anggota</span>
+              {(locationFilter !== "ALL" ||
+                (isAdmin && (roleFilter !== "ALL" || statusFilter !== "ALL")) ||
+                search.trim() !== "") && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setLocationFilter("ALL");
+                    setRoleFilter("ALL");
+                    setStatusFilter("ALL");
+                    setSearch("");
+                    setPage(1);
+                  }}
+                >
+                  Reset Filter
+                </Button>
+              )}
+            </div>
           </div>
 
-          {isAdmin && (
-            <div className="flex flex-wrap items-center gap-2">
-              {(
-                [
-                  { key: "ALL", label: "Semua Peran" },
-                  { key: "CAMPER", label: "Camper" },
-                  { key: "PIC", label: "PIC" },
-                  { key: "SWITCHER", label: "Switcher" },
-                ] as const
-              ).map((role) => (
-                <button
-                  key={role.key}
-                  type="button"
-                  onClick={() => setRoleFilter(role.key)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                    roleFilter === role.key
-                      ? "bg-black text-white"
-                      : "border border-line bg-white text-muted hover:text-black"
-                  }`}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 text-xs font-medium text-muted">
+                Lokasi:
+              </span>
+              {(["ALL", "BARAT", "UTARA", "BOTH"] as const).map((loc) => (
+                <FilterPill
+                  key={loc}
+                  active={locationFilter === loc}
+                  onClick={() => {
+                    setLocationFilter(loc);
+                    setPage(1);
+                  }}
                 >
-                  {role.label}
-                </button>
+                  {loc === "ALL" ? "Semua Lokasi" : LOCATION_LABELS[loc]}
+                </FilterPill>
               ))}
             </div>
-          )}
 
-          <div className="flex flex-wrap items-center gap-3">
             {isAdmin && (
               <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-xs font-medium text-muted">
+                  Peran:
+                </span>
+                {(
+                  [
+                    { key: "ALL", label: "Semua Peran" },
+                    { key: "CAMPER", label: "Camper" },
+                    { key: "PIC", label: "PIC" },
+                    { key: "SWITCHER", label: "Switcher" },
+                  ] as const
+                ).map((role) => (
+                  <FilterPill
+                    key={role.key}
+                    active={roleFilter === role.key}
+                    onClick={() => setRoleFilter(role.key)}
+                  >
+                    {role.label}
+                  </FilterPill>
+                ))}
+              </div>
+            )}
+
+            {isAdmin && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-xs font-medium text-muted">
+                  Status:
+                </span>
                 {(
                   [
                     { key: "ALL", label: "Semua Status" },
                     { key: "ACTIVE", label: "Aktif" },
                     { key: "INACTIVE", label: "Tidak Aktif" },
                   ] as const
-                ).map((item) => {
-                  const active = statusFilter === item.key;
-                  const activeClass =
-                    item.key === "ACTIVE"
-                      ? "border border-green-600 bg-green-600 text-white"
-                      : item.key === "INACTIVE"
-                        ? "border border-red-600 bg-red-600 text-white"
-                        : "bg-black text-white";
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => setStatusFilter(item.key)}
-                      className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
-                        active
-                          ? activeClass
-                          : "border border-line bg-white text-muted hover:text-black"
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                })}
+                ).map((item) => (
+                  <FilterPill
+                    key={item.key}
+                    active={statusFilter === item.key}
+                    onClick={() => setStatusFilter(item.key)}
+                  >
+                    {item.label}
+                  </FilterPill>
+                ))}
               </div>
             )}
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
-              aria-label="Cari nama"
-              placeholder="Cari nama"
-              className="rounded-lg border border-line bg-white px-3 py-1.5 text-sm text-foreground outline-none focus:border-black"
-            />
           </div>
         </div>
 
@@ -595,6 +610,7 @@ export default function AnggotaPage() {
                             <Button
                               type="button"
                               variant="ghost"
+                              size="sm"
                               onClick={() => startEdit(member)}
                             >
                               Ubah
@@ -625,7 +641,7 @@ export default function AnggotaPage() {
                         setPageSize(Number(event.target.value));
                         setPage(1);
                       }}
-                      className="rounded-lg border border-line bg-white px-2 py-1 text-xs text-black outline-none focus:border-black"
+                      className="h-8 rounded-lg border border-line bg-white px-2 text-xs text-black outline-none focus:border-black"
                     >
                       <option value={10}>10</option>
                       <option value={20}>20</option>
@@ -638,7 +654,7 @@ export default function AnggotaPage() {
                   <Button
                     type="button"
                     variant="ghost"
-                    className="px-2.5 py-1 text-xs"
+                    size="sm"
                     disabled={currentPage <= 1}
                     onClick={() => setPage(currentPage - 1)}
                   >
@@ -649,11 +665,12 @@ export default function AnggotaPage() {
                       <button
                         key={pageNum}
                         type="button"
+                        aria-current={pageNum === currentPage ? "page" : undefined}
                         onClick={() => setPage(pageNum)}
-                        className={`min-w-7 rounded-lg px-2 py-1 text-xs font-medium transition ${
+                        className={`inline-flex h-8 min-w-8 cursor-pointer items-center justify-center rounded-lg px-2 text-xs font-medium tabular-nums transition outline-none focus-visible:ring-2 focus-visible:ring-black/25 ${
                           pageNum === currentPage
                             ? "bg-black text-white"
-                            : "border border-line bg-white text-muted hover:text-black"
+                            : "border border-line bg-white text-muted hover:border-neutral-400 hover:text-black"
                         }`}
                       >
                         {pageNum}
@@ -663,7 +680,7 @@ export default function AnggotaPage() {
                   <Button
                     type="button"
                     variant="ghost"
-                    className="px-2.5 py-1 text-xs"
+                    size="sm"
                     disabled={currentPage >= totalPages}
                     onClick={() => setPage(currentPage + 1)}
                   >

@@ -65,7 +65,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             onClick={() => {
               void auth.toggleMaintenance();
             }}
-            className={`flex w-full items-center justify-between rounded-full px-4 py-2 text-left text-sm transition disabled:opacity-50 ${
+            className={`flex w-full cursor-pointer items-center justify-between rounded-full px-4 py-2 text-left text-sm transition outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:cursor-not-allowed disabled:opacity-50 ${
               auth.maintenance
                 ? "bg-amber-400 font-semibold text-black hover:bg-amber-300"
                 : "border border-neutral-700 text-neutral-200 hover:bg-neutral-800 hover:text-white"
@@ -91,7 +91,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         {auth.ready && auth.username ? (
           <button
             type="button"
-            className="w-full rounded-full px-4 py-2 text-left text-sm text-neutral-300 transition hover:bg-neutral-800 hover:text-white"
+            className="w-full cursor-pointer rounded-full px-4 py-2 text-left text-sm text-neutral-300 transition outline-none hover:bg-neutral-800 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
             onClick={() => {
               setMobileOpen(false);
               void auth.logout().then(() => router.push("/"));
@@ -140,7 +140,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           aria-label="Toggle navigasi"
           aria-expanded={mobileOpen}
           onClick={() => setMobileOpen((prev) => !prev)}
-          className="rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-200 hover:bg-neutral-800"
+          className="cursor-pointer rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-200 transition outline-none hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-white/40"
         >
           {mobileOpen ? "Tutup" : "Menu"}
         </button>
@@ -179,7 +179,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 type="button"
                 disabled={auth.maintenanceBusy}
                 onClick={() => void auth.toggleMaintenance()}
-                className="rounded-lg bg-black px-3 py-1 text-xs font-semibold text-amber-300 transition hover:bg-neutral-800 disabled:opacity-50"
+                className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg bg-black px-3 text-xs font-semibold text-amber-300 transition outline-none hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-black/30 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {auth.maintenanceBusy ? "Memproses..." : "Matikan Maintenance"}
               </button>

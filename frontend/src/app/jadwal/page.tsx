@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { errorMessage, useAuth, useGuard } from "@/components/auth-provider";
-import { Button, MonthField, Notice, inputClass } from "@/components/ui";
+import {
+  Button,
+  FilterPill,
+  MonthField,
+  Notice,
+  inputClass,
+} from "@/components/ui";
 import { api } from "@/lib/api";
 import {
   Assignee,
@@ -301,7 +307,7 @@ export default function JadwalPage() {
           {isAdmin && (
             <form
               onSubmit={handleAddDate}
-              className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-white p-2"
+              className="flex flex-wrap items-center gap-2"
             >
               <input
                 type="date"
@@ -322,30 +328,20 @@ export default function JadwalPage() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
           {isAdmin && (
-            <>
-              <button
-                type="button"
+            <div className="flex flex-wrap items-center gap-1.5">
+              <FilterPill
+                active={activeFilterMode === "ALL"}
                 onClick={() => setFilterMode("ALL")}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-                  activeFilterMode === "ALL"
-                    ? "bg-black text-white"
-                    : "border border-line bg-white text-muted hover:text-black"
-                }`}
               >
                 Semua Tanggal
-              </button>
-              <button
-                type="button"
+              </FilterPill>
+              <FilterPill
+                active={activeFilterMode === "MONTH"}
                 onClick={() => setFilterMode("MONTH")}
-                className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-                  activeFilterMode === "MONTH"
-                    ? "bg-black text-white"
-                    : "border border-line bg-white text-muted hover:text-black"
-                }`}
               >
                 Per Bulan
-              </button>
-            </>
+              </FilterPill>
+            </div>
           )}
           {!isAdmin && (
             <span className="text-xs font-medium text-muted">Bulan:</span>
@@ -354,6 +350,7 @@ export default function JadwalPage() {
             <MonthField
               year={year}
               month={month}
+              className="h-8 text-xs"
               onChange={(nextYear, nextMonth) => {
                 setYear(nextYear);
                 setMonth(nextMonth);
@@ -439,11 +436,12 @@ export default function JadwalPage() {
                           {canEditSite && (
                             <button
                               type="button"
+                              aria-pressed={siteLit}
                               disabled={litBusy}
                               onClick={() =>
                                 void handleLitToggle(day.date, site, !siteLit)
                               }
-                              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition disabled:opacity-50 ${
+                              className={`inline-flex h-6 cursor-pointer items-center justify-center whitespace-nowrap rounded-full border px-2.5 text-[11px] font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-black/25 disabled:cursor-not-allowed disabled:opacity-50 ${
                                 siteLit
                                   ? "border-black bg-white text-black hover:bg-neutral-100"
                                   : "border-black/20 bg-white/70 text-muted hover:border-black hover:text-black"

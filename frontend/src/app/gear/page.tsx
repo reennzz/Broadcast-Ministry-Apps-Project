@@ -2,7 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { errorMessage, useAuth, useGuard } from "@/components/auth-provider";
-import { Button, Field, Notice, inputClass } from "@/components/ui";
+import {
+  Button,
+  Field,
+  Notice,
+  SearchField,
+  inputClass,
+} from "@/components/ui";
 import { api } from "@/lib/api";
 import { downloadGearImage } from "@/lib/gear-image";
 import { GearItem } from "@/lib/labels";
@@ -216,12 +222,10 @@ export default function GearPage() {
               {downloading ? "Menyiapkan Gambar..." : "Download Gambar Gear"}
             </Button>
           )}
-          <input
-            type="search"
+          <SearchField
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={setSearch}
             placeholder="Cari gear atau nomor seri..."
-            className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-foreground outline-none focus:border-black sm:w-64"
           />
         </div>
       </div>
