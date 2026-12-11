@@ -42,7 +42,7 @@ describe('google-sheets parser', () => {
     ]);
   });
 
-  it('parses List, Schedule (with formula refs & comma co-assignees), Jumlah Tugas, and Equipment', () => {
+  it('parses List and Schedule (with formula refs & comma co-assignees) and ignores other sheets', () => {
     const wb = new ExcelJS.Workbook();
 
     const list = wb.addWorksheet('List');
@@ -128,10 +128,34 @@ describe('google-sheets parser', () => {
     expect(parsed.scheduleBlocks[0].links.BARAT).toBe(
       'https://open.spotify.com/playlist/test',
     );
-    expect(parsed.duties).toEqual([{ nickname: 'Ken', date: '2026-01-17' }]);
-    expect(parsed.gear).toEqual([
-      { name: 'Sony FX30', description: 'Sony FX30', serialNumber: 'SN-01' },
-      { name: 'Sony FX30 #2', description: 'Sony FX30', serialNumber: '' },
-    ]);
+    expect(parsed.duties).toEqual([]);
+    expect(parsed.gear).toEqual([]);
+  });
+
+  it('parses a workbook that only contains List and Schedule', () => {
+    const wb = new ExcelJS.Workbook();
+    const list = wb.addWorksheet('List');
+    list.addRow([null, 'Nama', 'Nama Panggilan', 'Telp', 'Feast Loc.', 'Bday', 'Posisi', 'PIC']);
+    list.addRow([1, 'Kenneth Willim', 'Ken', '', 'Both', '', 'Camper, Switcher', 'Yes']);
+
+    const sched = wb.addWorksheet('Schedule');
+    sched.getRow(3).getCell(3).value = new Date('2026-12-05T00:00:00.000Z');
+    sched.getRow(4).getCell(3).value = 'PIC';
+    sched.getRow(4).getCell(4).value = 'Ken';
+    sched.getRow(4).getCell(6).value = 'PIC';
+    sched.getRow(5).getCell(3).value = 'Moving Cam';
+    sched.getRow(5).getCell(6).value = 'Moving Cam';
+    sched.getRow(6).getCell(3).value = 'Right Cam';
+    sched.getRow(6).getCell(6).value = 'Wide Cam';
+    sched.getRow(7).getCell(3).value = 'Centre Cam';
+    sched.getRow(7).getCell(6).value = 'Centre Cam';
+    sched.getRow(8).getCell(3).value = 'Switcher';
+    sched.getRow(8).getCell(6).value = 'Switcher';
+
+    const parsed = parseSpreadsheetWorkbook(wb);
+    expect(parsed.members.map((member) => member.nickname)).toEqual(['Ken']);
+    expect(parsed.scheduleBlocks).toHaveLength(1);
+    expect(parsed.duties).toEqual([]);
+    expect(parsed.gear).toEqual([]);
   });
 });

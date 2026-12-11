@@ -522,15 +522,6 @@ export function parseScheduleCsvDates(csvText: string): string[] {
   return parseScheduleCsvBlocks(csvText).map((block) => block.date);
 }
 
-function isOne(value: ExcelJS.CellValue): boolean {
-  if (typeof value === 'number') return value === 1;
-  if (typeof value === 'string') return value.trim() === '1';
-  if (value && typeof value === 'object' && 'result' in value) {
-    return isOne(value.result as ExcelJS.CellValue);
-  }
-  return false;
-}
-
 function parseLocation(value: string): Location {
   const text = value.trim().toLowerCase();
   if (text === 'barat') return 'BARAT';
@@ -560,12 +551,10 @@ export function parseSpreadsheetWorkbook(
 ): ParsedSpreadsheetData {
   const list = workbook.getWorksheet('List');
   const schedule = workbook.getWorksheet('Schedule');
-  const duties = workbook.getWorksheet('Jumlah Tugas');
-  const equipment = workbook.getWorksheet('Equipment');
 
-  if (!list || !schedule || !duties || !equipment) {
+  if (!list || !schedule) {
     throw new BadGatewayException(
-      'Sheet List, Schedule, Jumlah Tugas, atau Equipment tidak ditemukan pada Google Spreadsheet',
+      'Sheet List atau Schedule tidak ditemukan pada Google Spreadsheet',
     );
   }
 
@@ -704,58 +693,12 @@ export function parseSpreadsheetWorkbook(
     }
   });
 
-  const dutyDates: { col: number; date: string }[] = [];
-  for (let col = 3; col <= duties.columnCount; col += 1) {
-    const date = resolveWorksheetCellDate(duties, 1, col);
-    if (date) dutyDates.push({ col, date });
-  }
-
-  const dutyRows: SheetDuty[] = [];
-  duties.eachRow((row, rowNumber) => {
-    if (rowNumber === 1) return;
-    const nickname = cellText(row.getCell(1).value);
-    if (!nickname) return;
-    const key = norm(nickname);
-    if (!seenNicknames.has(key)) {
-      seenNicknames.add(key);
-      members.push({
-        fullName: nickname,
-        nickname,
-        location: 'BOTH',
-        canCamper: true,
-        canSwitcher: false,
-        isPic: false,
-      });
-    }
-    for (const column of dutyDates) {
-      if (isOne(row.getCell(column.col).value)) {
-        dutyRows.push({ nickname, date: column.date });
-      }
-    }
-  });
-
-  const gear: SheetGear[] = [];
-  const gearCount = new Map<string, number>();
-  equipment.eachRow((row, rowNumber) => {
-    if (rowNumber === 1) return;
-    const description = cellText(row.getCell(2).value);
-    if (!description) return;
-    const serialNumber = cellText(row.getCell(3).value);
-    const next = (gearCount.get(description) ?? 0) + 1;
-    gearCount.set(description, next);
-    gear.push({
-      name: next === 1 ? description : `${description} #${next}`,
-      description,
-      serialNumber,
-    });
-  });
-
   return {
     members,
     scheduleBlocks: Array.from(blockMap.values()),
-    duties: dutyRows,
+    duties: [],
     extraDuties,
-    gear,
+    gear: [],
   };
 }
 

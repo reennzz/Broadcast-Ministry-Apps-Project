@@ -264,11 +264,8 @@ export class DashboardService {
         allAssignments.map((row) => `${row.memberId}|${row.service.date}`),
       );
 
-      await tx.historicalDuty.deleteMany();
-
       let historicalDutiesSynced = 0;
-      const allSheetDuties = [...parsed.duties, ...parsed.extraDuties];
-      for (const duty of allSheetDuties) {
+      for (const duty of parsed.extraDuties) {
         const memberId = idByNick.get(norm(duty.nickname));
         if (!memberId) continue;
         const dutyKey = `${memberId}|${duty.date}`;
@@ -284,8 +281,15 @@ export class DashboardService {
           serviceByDate.set(duty.date, service);
         }
 
-        await tx.historicalDuty.create({
-          data: { serviceId: service.id, memberId },
+        await tx.historicalDuty.upsert({
+          where: {
+            serviceId_memberId: {
+              serviceId: service.id,
+              memberId,
+            },
+          },
+          create: { serviceId: service.id, memberId },
+          update: {},
         });
         servedSet.add(dutyKey);
         historicalDutiesSynced += 1;
@@ -300,46 +304,6 @@ export class DashboardService {
         },
       });
 
-      const existingGear = await tx.gear.findMany();
-      const gearByName = new Map(
-        existingGear.map((item) => [norm(item.name), item]),
-      );
-
-      let gearAdded = 0;
-      let gearUpdated = 0;
-
-      for (const item of parsed.gear) {
-        const key = norm(item.name);
-        const current = gearByName.get(key);
-        if (!current) {
-          const created = await tx.gear.create({
-            data: {
-              name: item.name,
-              description: item.description,
-              serialNumber: item.serialNumber,
-            },
-          });
-          gearByName.set(key, created);
-          gearAdded += 1;
-        } else {
-          const nextSerial = item.serialNumber || current.serialNumber;
-          const nextDescription = current.description || item.description;
-          if (
-            nextSerial !== current.serialNumber ||
-            nextDescription !== current.description
-          ) {
-            await tx.gear.update({
-              where: { id: current.id },
-              data: {
-                serialNumber: nextSerial,
-                description: nextDescription,
-              },
-            });
-            gearUpdated += 1;
-          }
-        }
-      }
-
       return {
         membersAdded,
         membersUpdated,
@@ -347,8 +311,8 @@ export class DashboardService {
         scheduleDatesSynced,
         slotsSynced,
         historicalDutiesSynced,
-        gearAdded,
-        gearUpdated,
+        gearAdded: 0,
+        gearUpdated: 0,
       };
     }, { maxWait: 10000, timeout: 60000 });
 

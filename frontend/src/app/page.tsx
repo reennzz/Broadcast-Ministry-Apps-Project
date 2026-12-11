@@ -38,7 +38,10 @@ export default function DashboardPage() {
   const auth = useAuth();
   const guard = useGuard();
   const isAdmin = auth.ready && Boolean(auth.username);
-  const isFullAdmin = isAdmin && auth.role === "ADMIN";
+  const isFullAdmin = auth.ready && auth.role === "ADMIN";
+  const isPic =
+    auth.ready &&
+    (auth.role === "PIC Barat" || auth.role === "PIC Utara");
   const allowedLocations = useMemo(
     () => (auth.ready ? allowedLocationsForRole(auth.role) : null),
     [auth.ready, auth.role],
@@ -150,7 +153,7 @@ export default function DashboardPage() {
           ? `${stats.totalMembers} anggota (+${stats.membersAdded} baru, ${stats.membersUpdated} diperbarui)`
           : `${stats.totalMembers} anggota`;
       setDlSuccess(
-        `Sinkronisasi Google Spreadsheet berhasil: ${memberChanges}, ${stats.scheduleDatesSynced} tanggal jadwal (${stats.slotsSynced} slot), ${stats.historicalDutiesSynced} catatan tugas.`,
+        `Sinkronisasi sheet List dan Schedule berhasil: ${memberChanges}, ${stats.scheduleDatesSynced} tanggal jadwal (${stats.slotsSynced} slot).`,
       );
     } catch (err: unknown) {
       if (guard(err)) return;
@@ -206,7 +209,7 @@ export default function DashboardPage() {
               setMonth(nextMonth);
             }}
           />
-          {isFullAdmin && (
+          {isFullAdmin && !isPic && (
             <Button
               type="button"
               variant="ghost"
