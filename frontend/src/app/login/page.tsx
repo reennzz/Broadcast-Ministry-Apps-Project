@@ -36,10 +36,7 @@ function LoginForm() {
       <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted">
         Akses Pengurus
       </p>
-      <h1 className="mt-1 font-display text-2xl text-ink">Masuk Admin</h1>
-      <p className="mt-1 text-sm text-muted">
-        Masuk untuk mengubah jadwal, anggota, dan katalog gear.
-      </p>
+      <h1 className="mt-1 font-display text-2xl text-ink">Login Admin &amp; PIC</h1>
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
         {error && <Notice>{error}</Notice>}

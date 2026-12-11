@@ -109,7 +109,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 : "text-neutral-300 hover:bg-neutral-800 hover:text-white"
             }`}
           >
-            Masuk admin
+            Login Admin &amp; PIC
           </Link>
         )}
       </div>
@@ -235,7 +235,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                   href="/login"
                   className="text-muted underline underline-offset-4 hover:text-ink"
                 >
-                  Masuk Admin
+                  Login Admin &amp; PIC
                 </Link>
               )}
             </div>
