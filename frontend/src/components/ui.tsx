@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
 export const inputClass =
   "h-9 w-full rounded-lg border border-line bg-white px-3 text-sm text-foreground outline-none ring-black/15 transition placeholder:text-neutral-400 focus:border-black focus:ring-2 disabled:bg-neutral-100";
 
@@ -127,14 +131,94 @@ export function SearchField({
   );
 }
 
-export function Notice({ children }: { children: React.ReactNode }) {
+export function Notice({
+  children,
+  variant = "error",
+  onClose,
+  autoHideMs = 6000,
+}: {
+  children: React.ReactNode;
+  variant?: "error" | "success";
+  onClose?: () => void;
+  autoHideMs?: number;
+}) {
+  const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    setDismissed(false);
+  }, [children]);
+
+  useEffect(() => {
+    if (dismissed || !autoHideMs) return;
+    const timer = window.setTimeout(() => {
+      setDismissed(true);
+      onClose?.();
+    }, autoHideMs);
+    return () => window.clearTimeout(timer);
+  }, [autoHideMs, children, dismissed, onClose]);
+
+  if (dismissed) return null;
+
   return (
-    <p
-      role="alert"
-      className="rounded-lg border border-black bg-neutral-100 px-3 py-2 text-sm text-black"
+    <div
+      role={variant === "error" ? "alert" : "status"}
+      className="animate-toast-in fixed top-4 right-4 z-[60] flex w-[calc(100vw-2rem)] max-w-sm items-start gap-2.5 rounded-xl border border-black bg-white px-3.5 py-2.5 text-sm text-black shadow-lg"
     >
-      {children}
-    </p>
+      {variant === "error" ? (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="mt-0.5 h-4 w-4 shrink-0 text-black"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+      ) : (
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="mt-0.5 h-4 w-4 shrink-0 text-black"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+      )}
+      <p className="min-w-0 flex-1 leading-snug">{children}</p>
+      <button
+        type="button"
+        aria-label="Tutup notifikasi"
+        onClick={() => {
+          setDismissed(true);
+          onClose?.();
+        }}
+        className="-mr-1 -mt-0.5 inline-flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-neutral-500 transition hover:bg-neutral-100 hover:text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/25"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="h-3.5 w-3.5"
+        >
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
+      </button>
+    </div>
   );
 }
 

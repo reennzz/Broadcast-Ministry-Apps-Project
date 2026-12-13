@@ -305,7 +305,7 @@ export default function JadwalPage() {
           >
             {downloading ? "Menyiapkan Gambar..." : "Download Gambar Jadwal"}
           </Button>
-          {isAdmin && (
+          {canViewAllDates && (
             <form
               onSubmit={handleAddDate}
               className="flex flex-wrap items-center gap-2"
@@ -368,11 +368,7 @@ export default function JadwalPage() {
       </div>
 
       {error && <Notice>{error}</Notice>}
-      {statusMessage && (
-        <p className="rounded-lg border border-black bg-neutral-100 px-3 py-2 text-sm text-black">
-          {statusMessage}
-        </p>
-      )}
+      {statusMessage && <Notice variant="success">{statusMessage}</Notice>}
 
       {loading ? (
         <div className="rounded-2xl border border-line bg-white p-10 text-center text-sm text-muted">
@@ -382,9 +378,7 @@ export default function JadwalPage() {
         <div className="rounded-2xl border border-line bg-white p-10 text-center text-sm text-muted">
           {canViewAllDates
             ? "Belum ada tanggal Feast di rentang ini. Tambahkan tanggal baru di atas atau pilih \u201CSemua Tanggal\u201D."
-            : isAdmin
-              ? "Belum ada tanggal Feast di bulan ini. Tambahkan tanggal baru di atas."
-              : "Belum ada jadwal Feast di bulan ini."}
+            : "Belum ada jadwal Feast di bulan ini."}
         </div>
       ) : (
         <div className="space-y-5">

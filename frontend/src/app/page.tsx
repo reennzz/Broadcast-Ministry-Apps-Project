@@ -226,7 +226,7 @@ export default function DashboardPage() {
               {syncing ? "Synchronizing..." : "Synchronize"}
             </Button>
           )}
-          {isAdmin && (
+          {isFullAdmin && !isPic && (
             <Button
               type="button"
               disabled={downloading || syncing || loading}
@@ -245,11 +245,7 @@ export default function DashboardPage() {
 
       {error && <Notice>{error}</Notice>}
       {dlError && <Notice>{dlError}</Notice>}
-      {dlSuccess && (
-        <p className="rounded-lg border border-black bg-neutral-100 px-3 py-2 text-sm text-black">
-          {dlSuccess}
-        </p>
-      )}
+      {dlSuccess && <Notice variant="success">{dlSuccess}</Notice>}
 
       <section
         className={`grid gap-4 sm:grid-cols-2 ${

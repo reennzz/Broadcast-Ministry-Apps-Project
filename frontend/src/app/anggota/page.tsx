@@ -281,11 +281,7 @@ export default function AnggotaPage() {
       </div>
 
       {error && <Notice>{error}</Notice>}
-      {statusMessage && (
-        <p className="rounded-lg border border-black bg-neutral-100 px-3 py-2 text-sm text-black">
-          {statusMessage}
-        </p>
-      )}
+      {statusMessage && <Notice variant="success">{statusMessage}</Notice>}
 
       {canManageMembers && (
         <section className="rounded-2xl border border-line bg-white p-5">

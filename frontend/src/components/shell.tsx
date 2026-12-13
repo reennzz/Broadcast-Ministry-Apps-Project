@@ -222,21 +222,21 @@ export function Shell({ children }: { children: React.ReactNode }) {
               aktivitas apa pun untuk sementara waktu.
             </p>
             <div className="mt-5 flex justify-center gap-3 text-xs">
-              {auth.username ? (
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="cursor-pointer text-muted underline underline-offset-4 hover:text-ink"
+              >
+                Refresh
+              </button>
+              {auth.username && (
                 <button
                   type="button"
                   onClick={() => void auth.logout()}
-                  className="text-muted underline underline-offset-4 hover:text-ink"
+                  className="cursor-pointer text-muted underline underline-offset-4 hover:text-ink"
                 >
                   Keluar ({auth.username})
                 </button>
-              ) : (
-                <Link
-                  href="/login"
-                  className="text-muted underline underline-offset-4 hover:text-ink"
-                >
-                  Login Admin &amp; PIC
-                </Link>
               )}
             </div>
           </div>

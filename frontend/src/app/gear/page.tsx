@@ -19,7 +19,7 @@ const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 export default function GearPage() {
   const auth = useAuth();
   const guard = useGuard();
-  const isAdmin = auth.ready && Boolean(auth.username);
+  const isFullAdmin = auth.ready && auth.role === "ADMIN";
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [items, setItems] = useState<GearItem[]>([]);
@@ -212,7 +212,7 @@ export default function GearPage() {
           </h1>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          {isAdmin && (
+          {isFullAdmin && (
             <Button
               type="button"
               variant="ghost"
@@ -231,13 +231,9 @@ export default function GearPage() {
       </div>
 
       {error && <Notice>{error}</Notice>}
-      {statusMessage && (
-        <p className="rounded-lg border border-black bg-neutral-100 px-3 py-2 text-sm text-black">
-          {statusMessage}
-        </p>
-      )}
+      {statusMessage && <Notice variant="success">{statusMessage}</Notice>}
 
-      {isAdmin && (
+      {isFullAdmin && (
         <section className="rounded-2xl border border-line bg-white p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="font-display text-xl font-bold text-black">
@@ -370,7 +366,7 @@ export default function GearPage() {
                   </p>
                 </div>
 
-                {isAdmin && (
+                {isFullAdmin && (
                   <div className="mt-4 flex gap-2 border-t border-neutral-200 pt-3">
                     <Button
                       type="button"
