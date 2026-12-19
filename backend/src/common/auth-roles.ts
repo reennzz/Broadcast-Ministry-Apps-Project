@@ -56,3 +56,28 @@ export function assertCanManageSite(role: string | undefined, site: Site) {
     );
   }
 }
+
+export const TICKET_ALLOWED_ROLES: readonly string[] = [
+  AUTH_ROLES.ADMIN,
+  AUTH_ROLES.PIC_BARAT,
+  AUTH_ROLES.PIC_UTARA,
+];
+
+/**
+ * Returns whether the given auth role is allowed to access the Ticket feature.
+ */
+export function canAccessTickets(role?: string): boolean {
+  if (!role) return false;
+  return TICKET_ALLOWED_ROLES.includes(role);
+}
+
+/**
+ * Throws ForbiddenException if the given auth role cannot access the Ticket feature.
+ */
+export function assertCanAccessTickets(role?: string) {
+  if (!canAccessTickets(role)) {
+    throw new ForbiddenException(
+      'Hanya Admin dan PIC yang dapat mengakses menu Ticket',
+    );
+  }
+}

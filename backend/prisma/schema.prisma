@@ -98,13 +98,45 @@ model Gear {
 }
 
 model Auth {
-  id        String   @id @default(dbgenerated("gen_random_uuid()::text"))
-  username  String   @unique
-  password  String
-  role      String   @default("ADMIN")
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now()) @updatedAt
+  id              String   @id @default(dbgenerated("gen_random_uuid()::text"))
+  username        String   @unique
+  password        String
+  role            String   @default("ADMIN")
+  active          Boolean  @default(true)
+  assignedTickets Ticket[] @relation("TicketAssignee")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @default(now()) @updatedAt
+}
+
+enum TicketStatus {
+  UNSOLVED
+  SOLVED
+}
+
+model Ticket {
+  id          String          @id @default(cuid())
+  number      Int             @unique @default(autoincrement())
+  title       String
+  description String          @default("")
+  status      TicketStatus    @default(UNSOLVED)
+  site        Site
+  assigneeId  String?
+  assignee    Auth?           @relation("TicketAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  createdBy   String
+  solvedAt    DateTime?
+  comments    TicketComment[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+model TicketComment {
+  id         String   @id @default(cuid())
+  ticketId   String
+  author     String
+  authorRole String
+  body       String
+  ticket     Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
 }
 
 model AppSetting {

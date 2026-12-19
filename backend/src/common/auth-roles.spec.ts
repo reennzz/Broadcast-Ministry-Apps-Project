@@ -3,7 +3,9 @@ import { Location, Site } from '@prisma/client';
 import {
   AUTH_ROLES,
   allowedLocationsForAuthRole,
+  assertCanAccessTickets,
   assertCanManageSite,
+  canAccessTickets,
   canManageSiteForAuthRole,
 } from './auth-roles';
 
@@ -51,5 +53,19 @@ describe('auth-roles permissions', () => {
     expect(() =>
       assertCanManageSite(AUTH_ROLES.PIC_UTARA, Site.UTARA),
     ).not.toThrow();
+  });
+
+  it('allows only ADMIN and PIC roles to access tickets', () => {
+    expect(canAccessTickets(AUTH_ROLES.ADMIN)).toBe(true);
+    expect(canAccessTickets(AUTH_ROLES.PIC_BARAT)).toBe(true);
+    expect(canAccessTickets(AUTH_ROLES.PIC_UTARA)).toBe(true);
+    expect(canAccessTickets(undefined)).toBe(false);
+    expect(canAccessTickets('GUEST')).toBe(false);
+
+    expect(() => assertCanAccessTickets(AUTH_ROLES.ADMIN)).not.toThrow();
+    expect(() => assertCanAccessTickets(AUTH_ROLES.PIC_BARAT)).not.toThrow();
+    expect(() => assertCanAccessTickets(AUTH_ROLES.PIC_UTARA)).not.toThrow();
+    expect(() => assertCanAccessTickets(undefined)).toThrow(ForbiddenException);
+    expect(() => assertCanAccessTickets('GUEST')).toThrow(ForbiddenException);
   });
 });

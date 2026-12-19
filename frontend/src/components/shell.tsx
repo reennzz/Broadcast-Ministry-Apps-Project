@@ -4,8 +4,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { canAccessTickets } from "@/lib/labels";
 
-const links = [
+const publicLinks = [
   { href: "/", label: "Dashboard" },
   { href: "/jadwal", label: "Jadwal" },
   { href: "/anggota", label: "Anggota" },
@@ -17,6 +18,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const auth = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const links =
+    auth.ready && canAccessTickets(auth.role)
+      ? [...publicLinks, { href: "/ticket", label: "Ticket" }]
+      : publicLinks;
 
   const sidebarContent = (
     <div className="flex h-full flex-col px-4 py-6">

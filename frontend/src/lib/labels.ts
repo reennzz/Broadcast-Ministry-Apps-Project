@@ -12,6 +12,50 @@ export function canManageSite(
   return false;
 }
 
+export function canAccessTickets(role: string | null | undefined): boolean {
+  return role === "ADMIN" || role === "PIC Barat" || role === "PIC Utara";
+}
+
+export type TicketStatus = "UNSOLVED" | "SOLVED";
+
+export type TicketAssignee = {
+  id: string;
+  username: string;
+  role: string;
+};
+
+export type TicketComment = {
+  id: string;
+  ticketId: string;
+  author: string;
+  authorRole: string;
+  body: string;
+  createdAt: string;
+};
+
+export type TicketItem = {
+  id: string;
+  number: number;
+  code: string;
+  title: string;
+  description: string;
+  status: TicketStatus;
+  site: Site;
+  assigneeId: string | null;
+  assignee: TicketAssignee | null;
+  createdBy: string;
+  solvedAt: string | null;
+  commentCount?: number;
+  comments?: TicketComment[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export const TICKET_STATUS_LABELS: Record<TicketStatus, string> = {
+  UNSOLVED: "Unsolved",
+  SOLVED: "Solved",
+};
+
 export function allowedLocationsForRole(
   role: string | null | undefined,
 ): Location[] | null {
