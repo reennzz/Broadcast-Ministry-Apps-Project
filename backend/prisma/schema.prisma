@@ -100,6 +100,7 @@ model Gear {
 model Auth {
   id              String   @id @default(dbgenerated("gen_random_uuid()::text"))
   username        String   @unique
+  email           String?
   password        String
   role            String   @default("ADMIN")
   active          Boolean  @default(true)

@@ -72,6 +72,33 @@ export function canAccessTickets(role?: string): boolean {
 }
 
 /**
+ * Returns the ticket site accessible by the given auth role,
+ * or `null` when all sites are accessible (e.g. ADMIN).
+ */
+export function allowedTicketSiteForAuthRole(role?: string): Site | null {
+  if (role === AUTH_ROLES.PIC_BARAT) return Site.BARAT;
+  if (role === AUTH_ROLES.PIC_UTARA) return Site.UTARA;
+  return null;
+}
+
+/**
+ * Throws ForbiddenException if the given auth role cannot access tickets for `site`.
+ */
+export function assertCanAccessTicketSite(
+  role: string | undefined,
+  site: Site,
+) {
+  const allowedSite = allowedTicketSiteForAuthRole(role);
+  if (allowedSite && allowedSite !== site) {
+    const allowedLabel = allowedSite === Site.BARAT ? 'Barat' : 'Utara';
+    const siteLabel = site === Site.BARAT ? 'Barat' : 'Utara';
+    throw new ForbiddenException(
+      `Peran ${role ?? 'ini'} hanya dapat mengakses ticket lokasi ${allowedLabel} dan tidak dapat mengakses lokasi ${siteLabel}`,
+    );
+  }
+}
+
+/**
  * Throws ForbiddenException if the given auth role cannot access the Ticket feature.
  */
 export function assertCanAccessTickets(role?: string) {

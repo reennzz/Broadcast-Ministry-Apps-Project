@@ -18,11 +18,15 @@ describe('TicketsService', () => {
     },
   };
 
+  const mockMailer = {
+    sendTicketAssignedEmail: jest.fn(),
+  };
+
   let service: TicketsService;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    service = new TicketsService(mockPrisma as never);
+    service = new TicketsService(mockPrisma as never, mockMailer as never);
   });
 
   it('lists only active ADMIN users as assignees', async () => {

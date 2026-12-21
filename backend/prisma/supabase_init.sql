@@ -116,6 +116,7 @@ ALTER TABLE "ServiceLink" ADD CONSTRAINT "ServiceLink_serviceId_fkey" FOREIGN KE
 CREATE TABLE IF NOT EXISTS "Auth" (
     "id" TEXT NOT NULL DEFAULT (gen_random_uuid())::text,
     "username" TEXT NOT NULL,
+    "email" TEXT,
     "password" TEXT NOT NULL,
     "role" TEXT NOT NULL DEFAULT 'ADMIN',
     "active" BOOLEAN NOT NULL DEFAULT true,

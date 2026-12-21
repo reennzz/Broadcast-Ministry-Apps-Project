@@ -5,13 +5,14 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, Site, TicketStatus } from '@prisma/client';
-import { AUTH_ROLES } from '../common/auth-roles';
+import { AUTH_ROLES, assertCanAccessTicketSite } from '../common/auth-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateTicketCommentDto,
   CreateTicketDto,
   UpdateTicketDto,
 } from './dto/ticket.dto';
+import { TicketMailerService } from './ticket-mailer.service';
 
 const ticketInclude = {
   assignee: {
@@ -53,7 +54,10 @@ function formatTicket(ticket: TicketWithAssignee) {
 
 @Injectable()
 export class TicketsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mailer: TicketMailerService,
+  ) {}
 
   async listAssignees() {
     return this.prisma.auth.findMany({
@@ -98,7 +102,7 @@ export class TicketsService {
   }
 
   async create(dto: CreateTicketDto, createdBy: string) {
-    const assigneeId = await this.resolveAssigneeId(dto.assigneeId);
+    const assignee = await this.resolveAssignee(dto.assigneeId);
     const status = dto.status ?? TicketStatus.UNSOLVED;
 
     const created = await this.prisma.ticket.create({
@@ -107,20 +111,38 @@ export class TicketsService {
         description: dto.description?.trim() ?? '',
         site: dto.site,
         status,
-        assigneeId,
+        assigneeId: assignee?.id ?? null,
         createdBy,
         solvedAt: status === TicketStatus.SOLVED ? new Date() : null,
       },
       include: ticketInclude,
     });
 
-    return formatTicket(created);
+    const formatted = formatTicket(created);
+
+    if (assignee?.email?.trim()) {
+      void this.mailer.sendTicketAssignedEmail({
+        to: assignee.email.trim(),
+        assigneeUsername: assignee.username,
+        ticketCode: formatted.code,
+        title: formatted.title,
+        description: formatted.description,
+        site: formatted.site,
+        createdBy: formatted.createdBy,
+      });
+    }
+
+    return formatted;
   }
 
-  async update(id: string, dto: UpdateTicketDto) {
+  async update(id: string, dto: UpdateTicketDto, role?: string) {
     const existing = await this.prisma.ticket.findUnique({ where: { id } });
     if (!existing) {
       throw new NotFoundException('Ticket tidak ditemukan');
+    }
+    assertCanAccessTicketSite(role, existing.site);
+    if (dto.site !== undefined) {
+      assertCanAccessTicketSite(role, dto.site);
     }
 
     const data: Prisma.TicketUpdateInput = {};
@@ -135,9 +157,9 @@ export class TicketsService {
       data.site = dto.site;
     }
     if (dto.assigneeId !== undefined) {
-      const resolved = await this.resolveAssigneeId(dto.assigneeId);
+      const resolved = await this.resolveAssignee(dto.assigneeId);
       data.assignee = resolved
-        ? { connect: { id: resolved } }
+        ? { connect: { id: resolved.id } }
         : { disconnect: true };
     }
     if (dto.status !== undefined && dto.status !== existing.status) {
@@ -155,16 +177,17 @@ export class TicketsService {
     return formatTicket(updated);
   }
 
-  async remove(id: string) {
+  async remove(id: string, role?: string) {
     const existing = await this.prisma.ticket.findUnique({ where: { id } });
     if (!existing) {
       throw new NotFoundException('Ticket tidak ditemukan');
     }
+    assertCanAccessTicketSite(role, existing.site);
     await this.prisma.ticket.delete({ where: { id } });
     return { ok: true };
   }
 
-  async getOne(id: string) {
+  async getOne(id: string, role?: string) {
     const ticket = await this.prisma.ticket.findUnique({
       where: { id },
       include: {
@@ -177,6 +200,7 @@ export class TicketsService {
     if (!ticket) {
       throw new NotFoundException('Ticket tidak ditemukan');
     }
+    assertCanAccessTicketSite(role, ticket.site);
     return {
       ...formatTicket(ticket),
       comments: ticket.comments,
@@ -191,11 +215,12 @@ export class TicketsService {
   ) {
     const ticket = await this.prisma.ticket.findUnique({
       where: { id: ticketId },
-      select: { id: true },
+      select: { id: true, site: true },
     });
     if (!ticket) {
       throw new NotFoundException('Ticket tidak ditemukan');
     }
+    assertCanAccessTicketSite(authorRole, ticket.site);
 
     const body = dto.body.trim();
     if (!body) {
@@ -220,10 +245,12 @@ export class TicketsService {
   ) {
     const comment = await this.prisma.ticketComment.findFirst({
       where: { id: commentId, ticketId },
+      include: { ticket: { select: { site: true } } },
     });
     if (!comment) {
       throw new NotFoundException('Komentar tidak ditemukan');
     }
+    assertCanAccessTicketSite(role, comment.ticket.site);
     if (role !== AUTH_ROLES.ADMIN && comment.author !== username) {
       throw new ForbiddenException(
         'Hanya pembuat komentar atau Admin yang dapat menghapus komentar ini',
@@ -233,20 +260,22 @@ export class TicketsService {
     return { ok: true };
   }
 
-  private async resolveAssigneeId(
-    assigneeId?: string | null,
-  ): Promise<string | null> {
+  private async resolveAssignee(assigneeId?: string | null): Promise<{
+    id: string;
+    username: string;
+    email: string | null;
+  } | null> {
     if (!assigneeId || !assigneeId.trim()) return null;
     const trimmed = assigneeId.trim();
     const user = await this.prisma.auth.findUnique({
       where: { id: trimmed },
-      select: { id: true, role: true, active: true },
+      select: { id: true, username: true, email: true, role: true, active: true },
     });
     if (!user || !user.active || user.role !== AUTH_ROLES.ADMIN) {
       throw new BadRequestException(
         'Assignee harus merupakan user dengan role ADMIN yang aktif',
       );
     }
-    return user.id;
+    return { id: user.id, username: user.username, email: user.email };
   }
 }

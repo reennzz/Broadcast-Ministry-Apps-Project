@@ -21,6 +21,7 @@ import {
   TicketComment,
   TicketItem,
   TicketStatus,
+  allowedTicketSiteForRole,
   canAccessTickets,
 } from "@/lib/labels";
 
@@ -77,6 +78,10 @@ function initials(name: string) {
 export default function TicketPage() {
   const auth = useAuth();
   const hasAccess = auth.ready && canAccessTickets(auth.role);
+  const lockedSite = useMemo(
+    () => allowedTicketSiteForRole(auth.role),
+    [auth.role],
+  );
 
   const [tickets, setTickets] = useState<TicketItem[]>([]);
   const [assignees, setAssignees] = useState<TicketAssignee[]>([]);
@@ -91,6 +96,8 @@ export default function TicketPage() {
   const [siteFilter, setSiteFilter] = useState<SiteFilter>("ALL");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
   const [assigneeFilter, setAssigneeFilter] = useState<string>("ALL");
+
+  const effectiveSiteFilter: SiteFilter = lockedSite ?? siteFilter;
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<TicketItem | null>(null);
@@ -141,7 +148,8 @@ export default function TicketPage() {
   const filteredTickets = useMemo(() => {
     const term = search.trim().toLowerCase();
     return tickets.filter((ticket) => {
-      if (siteFilter !== "ALL" && ticket.site !== siteFilter) return false;
+      if (effectiveSiteFilter !== "ALL" && ticket.site !== effectiveSiteFilter)
+        return false;
       if (statusFilter !== "ALL" && ticket.status !== statusFilter) return false;
       if (assigneeFilter === "UNASSIGNED" && ticket.assigneeId !== null) {
         return false;
@@ -162,7 +170,7 @@ export default function TicketPage() {
         (ticket.assignee?.username.toLowerCase().includes(term) ?? false)
       );
     });
-  }, [tickets, search, siteFilter, statusFilter, assigneeFilter]);
+  }, [tickets, search, effectiveSiteFilter, statusFilter, assigneeFilter]);
 
   const unsolvedTickets = useMemo(
     () => filteredTickets.filter((t) => t.status === "UNSOLVED"),
@@ -492,8 +500,9 @@ export default function TicketPage() {
             Ticket
           </h1>
           <p className="mt-1 text-sm text-muted">
-            Pantau kendala teknis dan tindak lanjut tim untuk Feast Barat &amp;
-            Utara.
+            {lockedSite
+              ? `Pantau kendala teknis dan tindak lanjut tim untuk Feast ${SITE_LABELS[lockedSite]}.`
+              : "Pantau kendala teknis dan tindak lanjut tim untuk Feast Barat & Utara."}
           </p>
         </div>
 
@@ -608,15 +617,21 @@ export default function TicketPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium text-muted">Lokasi:</span>
-          {(["ALL", "BARAT", "UTARA"] as const).map((site) => (
-            <FilterPill
-              key={site}
-              active={siteFilter === site}
-              onClick={() => setSiteFilter(site)}
-            >
-              {site === "ALL" ? "Semua" : `Feast ${SITE_LABELS[site]}`}
+          {lockedSite ? (
+            <FilterPill active onClick={() => setSiteFilter(lockedSite)}>
+              Feast {SITE_LABELS[lockedSite]}
             </FilterPill>
-          ))}
+          ) : (
+            (["ALL", "BARAT", "UTARA"] as const).map((site) => (
+              <FilterPill
+                key={site}
+                active={effectiveSiteFilter === site}
+                onClick={() => setSiteFilter(site)}
+              >
+                {site === "ALL" ? "Semua" : `Feast ${SITE_LABELS[site]}`}
+              </FilterPill>
+            ))
+          )}
 
           {viewMode === "list" && (
             <>
@@ -1192,7 +1207,7 @@ export default function TicketPage() {
 
                 <Field label="Lokasi Feast">
                   <select
-                    disabled={busyId === detailTicket.id}
+                    disabled={busyId === detailTicket.id || Boolean(lockedSite)}
                     value={detailTicket.site}
                     onChange={(event) =>
                       void handleDetailPatch(detailTicket.id, {
@@ -1300,7 +1315,8 @@ export default function TicketPage() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Lokasi Feast">
                   <select
-                    value={form.site}
+                    disabled={Boolean(lockedSite)}
+                    value={lockedSite ?? form.site}
                     onChange={(event) =>
                       setForm((prev) => ({
                         ...prev,

@@ -14,7 +14,11 @@ import {
 import { Site, TicketStatus } from '@prisma/client';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import type { AuthRequest } from '../auth/jwt-auth.guard';
-import { assertCanAccessTickets } from '../common/auth-roles';
+import {
+  allowedTicketSiteForAuthRole,
+  assertCanAccessTicketSite,
+  assertCanAccessTickets,
+} from '../common/auth-roles';
 import {
   CreateTicketCommentDto,
   CreateTicketDto,
@@ -42,9 +46,14 @@ export class TicketsController {
     @Query('search') search?: string,
   ) {
     assertCanAccessTickets(request.user?.role);
+    const parsedSite = this.parseSite(site);
+    const allowedSite = allowedTicketSiteForAuthRole(request.user?.role);
+    if (allowedSite && parsedSite && parsedSite !== allowedSite) {
+      assertCanAccessTicketSite(request.user?.role, parsedSite);
+    }
     return this.tickets.list({
       status: this.parseStatus(status),
-      site: this.parseSite(site),
+      site: allowedSite ?? parsedSite,
       assigneeId: assigneeId?.trim() || undefined,
       search,
     });
@@ -54,12 +63,13 @@ export class TicketsController {
   getOne(@Req() request: AuthRequest, @Param('id') id: string) {
     assertCanAccessTickets(request.user?.role);
     if (!id) throw new BadRequestException('Ticket tidak ditemukan');
-    return this.tickets.getOne(id);
+    return this.tickets.getOne(id, request.user?.role);
   }
 
   @Post()
   create(@Req() request: AuthRequest, @Body() dto: CreateTicketDto) {
     assertCanAccessTickets(request.user?.role);
+    assertCanAccessTicketSite(request.user?.role, dto.site);
     return this.tickets.create(dto, request.user?.username ?? 'admin');
   }
 
@@ -105,14 +115,14 @@ export class TicketsController {
   ) {
     assertCanAccessTickets(request.user?.role);
     if (!id) throw new BadRequestException('Ticket tidak ditemukan');
-    return this.tickets.update(id, dto);
+    return this.tickets.update(id, dto, request.user?.role);
   }
 
   @Delete(':id')
   remove(@Req() request: AuthRequest, @Param('id') id: string) {
     assertCanAccessTickets(request.user?.role);
     if (!id) throw new BadRequestException('Ticket tidak ditemukan');
-    return this.tickets.remove(id);
+    return this.tickets.remove(id, request.user?.role);
   }
 
   private parseStatus(status?: string): TicketStatus | undefined {

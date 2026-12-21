@@ -16,6 +16,14 @@ export function canAccessTickets(role: string | null | undefined): boolean {
   return role === "ADMIN" || role === "PIC Barat" || role === "PIC Utara";
 }
 
+export function allowedTicketSiteForRole(
+  role: string | null | undefined,
+): Site | null {
+  if (role === "PIC Barat") return "BARAT";
+  if (role === "PIC Utara") return "UTARA";
+  return null;
+}
+
 export type TicketStatus = "UNSOLVED" | "SOLVED";
 
 export type TicketAssignee = {
