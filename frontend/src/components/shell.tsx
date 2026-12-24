@@ -132,7 +132,45 @@ export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen md:flex">
       {/* Mobile top bar */}
-      <header className="flex items-center justify-between border-b border-neutral-800 bg-black px-4 py-3 text-white md:hidden">
+      <header className="flex items-center gap-3 border-b border-neutral-800 bg-black px-4 py-3 text-white md:hidden">
+        <button
+          type="button"
+          aria-label={mobileOpen ? "Tutup navigasi" : "Buka navigasi"}
+          aria-expanded={mobileOpen}
+          onClick={() => setMobileOpen((prev) => !prev)}
+          className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-neutral-700 text-neutral-200 transition outline-none hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-white/40"
+        >
+          {mobileOpen ? (
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-5 w-5"
+              aria-hidden="true"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          ) : (
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-5 w-5"
+              aria-hidden="true"
+            >
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          )}
+        </button>
         <Link href="/" onClick={() => setMobileOpen(false)}>
           <p className="font-display text-lg font-bold leading-none">
             Broadcast Team App
@@ -141,15 +179,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
             FEAST JAKARTA
           </p>
         </Link>
-        <button
-          type="button"
-          aria-label="Toggle navigasi"
-          aria-expanded={mobileOpen}
-          onClick={() => setMobileOpen((prev) => !prev)}
-          className="cursor-pointer rounded-lg border border-neutral-700 px-3 py-1.5 text-sm text-neutral-200 transition outline-none hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-white/40"
-        >
-          {mobileOpen ? "Tutup" : "Menu"}
-        </button>
       </header>
 
       {/* Mobile drawer backdrop */}
