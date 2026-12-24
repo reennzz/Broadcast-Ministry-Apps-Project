@@ -72,6 +72,7 @@ export default function AnggotaPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
+  const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<MemberFormState>(EMPTY_FORM);
   const [loading, setLoading] = useState(true);
@@ -140,11 +141,17 @@ export default function AnggotaPage() {
   const currentPage = Math.min(page, totalPages);
   const visibleMembers = useMemo(
     () =>
-      canViewMemberDetails
-        ? filtered
-        : filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize),
-    [filtered, canViewMemberDetails, currentPage, pageSize],
+      filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    [filtered, currentPage, pageSize],
   );
+
+  function startCreate() {
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setError(null);
+    setStatusMessage(null);
+    setModalOpen(true);
+  }
 
   function startEdit(member: Member) {
     setEditingId(member.id);
@@ -159,10 +166,12 @@ export default function AnggotaPage() {
     });
     setError(null);
     setStatusMessage(null);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setModalOpen(true);
   }
 
-  function resetForm() {
+  function closeModal() {
+    if (saving) return;
+    setModalOpen(false);
     setEditingId(null);
     setForm(EMPTY_FORM);
   }
@@ -192,7 +201,9 @@ export default function AnggotaPage() {
             .sort((a, b) => a.nickname.localeCompare(b.nickname)),
         );
         setStatusMessage(`Data ${updated.nickname} diperbarui.`);
-        resetForm();
+        setModalOpen(false);
+        setEditingId(null);
+        setForm(EMPTY_FORM);
       } else {
         const created = await api<Member>("/members", {
           method: "POST",
@@ -204,7 +215,9 @@ export default function AnggotaPage() {
           ),
         );
         setStatusMessage(`Anggota ${created.nickname} ditambahkan.`);
-        resetForm();
+        setModalOpen(false);
+        setEditingId(null);
+        setForm(EMPTY_FORM);
       }
     } catch (err: unknown) {
       if (guard(err)) return;
@@ -260,166 +273,37 @@ export default function AnggotaPage() {
             Daftar Anggota
           </h1>
         </div>
-        {canViewMemberDetails && (
-          <label className="flex items-center gap-2 text-sm text-black">
-            <span>Tahun hitungan:</span>
-            <input
-              type="number"
-              min={2020}
-              max={2100}
-              value={year}
-              onChange={(event) => {
-                const next = Number(event.target.value);
-                if (Number.isInteger(next) && next >= 2020 && next <= 2100) {
-                  setYear(next);
-                }
-              }}
-              className={`${inputClass} w-24`}
-            />
-          </label>
+        {(canViewMemberDetails || canManageMembers) && (
+          <div className="flex flex-wrap items-center gap-3">
+            {canViewMemberDetails && (
+              <label className="flex items-center gap-2 text-sm text-black">
+                <span>Tahun hitungan:</span>
+                <input
+                  type="number"
+                  min={2020}
+                  max={2100}
+                  value={year}
+                  onChange={(event) => {
+                    const next = Number(event.target.value);
+                    if (Number.isInteger(next) && next >= 2020 && next <= 2100) {
+                      setYear(next);
+                    }
+                  }}
+                  className={`${inputClass} w-24`}
+                />
+              </label>
+            )}
+            {canManageMembers && (
+              <Button type="button" onClick={startCreate}>
+                Tambah Anggota
+              </Button>
+            )}
+          </div>
         )}
       </div>
 
       {error && <Notice>{error}</Notice>}
       {statusMessage && <Notice variant="success">{statusMessage}</Notice>}
-
-      {canManageMembers && (
-        <section className="rounded-2xl border border-line bg-white p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-xl font-bold text-black">
-              {editingId ? "Ubah Anggota" : "Tambah Anggota Baru"}
-            </h2>
-            {editingId && (
-              <Button type="button" variant="ghost" onClick={resetForm}>
-                Batal Ubah
-              </Button>
-            )}
-          </div>
-
-          <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-3">
-            <Field label="Nama Panggilan (Unik)">
-              <input
-                type="text"
-                value={form.nickname}
-                onChange={(event) =>
-                  setForm((prev) => ({ ...prev, nickname: event.target.value }))
-                }
-                required
-                maxLength={80}
-                className={inputClass}
-              />
-            </Field>
-
-            <Field label="Nama Lengkap">
-              <input
-                type="text"
-                value={form.fullName}
-                onChange={(event) =>
-                  setForm((prev) => ({ ...prev, fullName: event.target.value }))
-                }
-                required
-                maxLength={120}
-                className={inputClass}
-              />
-            </Field>
-
-          <Field label="Lokasi Pelayanan">
-            <select
-              value={form.location}
-              onChange={(event) =>
-                setForm((prev) => ({
-                  ...prev,
-                  location: event.target.value as Location,
-                }))
-              }
-              className={inputClass}
-            >
-              <option value="BARAT">Barat</option>
-              <option value="UTARA">Utara</option>
-              <option value="BOTH">Keduanya</option>
-            </select>
-          </Field>
-
-          <div className="flex flex-wrap items-center gap-5 sm:col-span-2">
-            <label className="flex items-center gap-2 text-sm text-black">
-              <input
-                type="checkbox"
-                checked={form.canCamper}
-                onChange={(event) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    canCamper: event.target.checked,
-                  }))
-                }
-                className="h-4 w-4 accent-black"
-              />
-              Camper
-            </label>
-            <label className="flex items-center gap-2 text-sm text-black">
-              <input
-                type="checkbox"
-                checked={form.canSwitcher}
-                onChange={(event) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    canSwitcher: event.target.checked,
-                  }))
-                }
-                className="h-4 w-4 accent-black"
-              />
-              Switcher
-            </label>
-            <label className="flex items-center gap-2 text-sm text-black">
-              <input
-                type="checkbox"
-                checked={form.isPic}
-                onChange={(event) =>
-                  setForm((prev) => ({ ...prev, isPic: event.target.checked }))
-                }
-                className="h-4 w-4 accent-black"
-              />
-              PIC
-            </label>
-            <div className="inline-flex items-center gap-1 rounded-full border border-line bg-neutral-50 p-0.5">
-              <button
-                type="button"
-                aria-pressed={form.active}
-                onClick={() => setForm((prev) => ({ ...prev, active: true }))}
-                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-black/25 ${
-                  form.active
-                    ? "border border-green-300 bg-green-50 text-green-700"
-                    : "text-muted hover:text-black"
-                }`}
-              >
-                Aktif
-              </button>
-              <button
-                type="button"
-                aria-pressed={!form.active}
-                onClick={() => setForm((prev) => ({ ...prev, active: false }))}
-                className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-black/25 ${
-                  !form.active
-                    ? "border border-red-300 bg-red-50 text-red-700"
-                    : "text-muted hover:text-black"
-                }`}
-              >
-                Tidak Aktif
-              </button>
-            </div>
-          </div>
-
-          <div className="flex justify-end">
-            <Button type="submit" disabled={saving}>
-              {saving
-                ? "Menyimpan..."
-                : editingId
-                  ? "Simpan Perubahan"
-                  : "Tambah Anggota"}
-            </Button>
-          </div>
-        </form>
-      </section>
-      )}
 
       <section className="rounded-2xl border border-line bg-white p-5">
         <div className="space-y-3 border-b border-line pb-4">
@@ -492,7 +376,10 @@ export default function AnggotaPage() {
                   <FilterPill
                     key={role.key}
                     active={roleFilter === role.key}
-                    onClick={() => setRoleFilter(role.key)}
+                    onClick={() => {
+                      setRoleFilter(role.key);
+                      setPage(1);
+                    }}
                   >
                     {role.label}
                   </FilterPill>
@@ -515,7 +402,10 @@ export default function AnggotaPage() {
                   <FilterPill
                     key={item.key}
                     active={statusFilter === item.key}
-                    onClick={() => setStatusFilter(item.key)}
+                    onClick={() => {
+                      setStatusFilter(item.key);
+                      setPage(1);
+                    }}
                   >
                     {item.label}
                   </FilterPill>
@@ -664,8 +554,7 @@ export default function AnggotaPage() {
               </tbody>
             </table>
 
-            {!canViewMemberDetails && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-xs text-muted">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-xs text-muted">
                 <div className="flex flex-wrap items-center gap-3">
                   <span>
                     Menampilkan {(currentPage - 1) * pageSize + 1}–
@@ -728,10 +617,203 @@ export default function AnggotaPage() {
                   </Button>
                 </div>
               </div>
-            )}
           </div>
         )}
       </section>
+
+      {canManageMembers && modalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="member-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeModal();
+          }}
+        >
+          <div className="w-full max-w-lg rounded-2xl border border-line bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-4 border-b border-line pb-3">
+              <div>
+                <h2
+                  id="member-modal-title"
+                  className="font-display text-lg font-bold text-black"
+                >
+                  {editingId ? "Ubah Anggota" : "Tambah Anggota Baru"}
+                </h2>
+                <p className="text-xs text-muted">
+                  Lengkapi data anggota, lokasi pelayanan, kemampuan, dan
+                  status.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Tutup modal"
+                disabled={saving}
+                onClick={closeModal}
+                className="cursor-pointer rounded-md p-1 text-muted hover:bg-neutral-100 hover:text-black disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+              <Field label="Nama Panggilan (Unik)">
+                <input
+                  type="text"
+                  value={form.nickname}
+                  onChange={(event) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      nickname: event.target.value,
+                    }))
+                  }
+                  required
+                  maxLength={80}
+                  autoFocus
+                  className={inputClass}
+                />
+              </Field>
+
+              <Field label="Nama Lengkap">
+                <input
+                  type="text"
+                  value={form.fullName}
+                  onChange={(event) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      fullName: event.target.value,
+                    }))
+                  }
+                  required
+                  maxLength={120}
+                  className={inputClass}
+                />
+              </Field>
+
+              <Field label="Lokasi Pelayanan">
+                <select
+                  value={form.location}
+                  onChange={(event) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      location: event.target.value as Location,
+                    }))
+                  }
+                  className={inputClass}
+                >
+                  <option value="BARAT">Barat</option>
+                  <option value="UTARA">Utara</option>
+                  <option value="BOTH">Keduanya</option>
+                </select>
+              </Field>
+
+              <div className="space-y-2">
+                <span className="block text-sm font-medium text-ink">
+                  Kemampuan
+                </span>
+                <div className="flex flex-wrap items-center gap-5">
+                  <label className="flex items-center gap-2 text-sm text-black">
+                    <input
+                      type="checkbox"
+                      checked={form.canCamper}
+                      onChange={(event) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          canCamper: event.target.checked,
+                        }))
+                      }
+                      className="h-4 w-4 accent-black"
+                    />
+                    Camper
+                  </label>
+                  <label className="flex items-center gap-2 text-sm text-black">
+                    <input
+                      type="checkbox"
+                      checked={form.canSwitcher}
+                      onChange={(event) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          canSwitcher: event.target.checked,
+                        }))
+                      }
+                      className="h-4 w-4 accent-black"
+                    />
+                    Switcher
+                  </label>
+                  <label className="flex items-center gap-2 text-sm text-black">
+                    <input
+                      type="checkbox"
+                      checked={form.isPic}
+                      onChange={(event) =>
+                        setForm((prev) => ({
+                          ...prev,
+                          isPic: event.target.checked,
+                        }))
+                      }
+                      className="h-4 w-4 accent-black"
+                    />
+                    PIC
+                  </label>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <span className="block text-sm font-medium text-ink">
+                  Status
+                </span>
+                <div className="inline-flex items-center gap-1 rounded-full border border-line bg-neutral-50 p-0.5">
+                  <button
+                    type="button"
+                    aria-pressed={form.active}
+                    onClick={() =>
+                      setForm((prev) => ({ ...prev, active: true }))
+                    }
+                    className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-black/25 ${
+                      form.active
+                        ? "border border-green-300 bg-green-50 text-green-700"
+                        : "text-muted hover:text-black"
+                    }`}
+                  >
+                    Aktif
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={!form.active}
+                    onClick={() =>
+                      setForm((prev) => ({ ...prev, active: false }))
+                    }
+                    className={`cursor-pointer rounded-full px-3 py-1 text-xs font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-black/25 ${
+                      !form.active
+                        ? "border border-red-300 bg-red-50 text-red-700"
+                        : "text-muted hover:text-black"
+                    }`}
+                  >
+                    Tidak Aktif
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 border-t border-line pt-4">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={saving}
+                  onClick={closeModal}
+                >
+                  Batal
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {saving
+                    ? "Menyimpan..."
+                    : editingId
+                      ? "Simpan Perubahan"
+                      : "Tambah Anggota"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

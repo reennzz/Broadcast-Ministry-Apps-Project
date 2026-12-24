@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { canAccessTickets } from "@/lib/labels";
 
@@ -18,6 +18,36 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const auth = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [logoutMode, setLogoutMode] = useState<"home" | "stay" | null>(null);
+  const [logoutBusy, setLogoutBusy] = useState(false);
+
+  const logoutConfirmOpen = logoutMode !== null;
+
+  useEffect(() => {
+    if (!logoutConfirmOpen || logoutBusy) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setLogoutMode(null);
+      }
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [logoutBusy, logoutConfirmOpen]);
+
+  async function confirmLogout() {
+    if (!logoutMode || logoutBusy) return;
+    const redirectHome = logoutMode === "home";
+    setLogoutBusy(true);
+    try {
+      await auth.logout();
+      setLogoutMode(null);
+      if (redirectHome) {
+        router.push("/");
+      }
+    } finally {
+      setLogoutBusy(false);
+    }
+  }
 
   const links =
     auth.ready && canAccessTickets(auth.role)
@@ -100,7 +130,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             className="w-full cursor-pointer rounded-full px-4 py-2 text-left text-sm text-neutral-300 transition outline-none hover:bg-neutral-800 hover:text-white focus-visible:ring-2 focus-visible:ring-white/40"
             onClick={() => {
               setMobileOpen(false);
-              void auth.logout().then(() => router.push("/"));
+              setLogoutMode("home");
             }}
           >
             Keluar ({auth.username})
@@ -267,12 +297,109 @@ export function Shell({ children }: { children: React.ReactNode }) {
               {auth.username && (
                 <button
                   type="button"
-                  onClick={() => void auth.logout()}
+                  onClick={() => setLogoutMode("stay")}
                   className="cursor-pointer text-muted underline underline-offset-4 hover:text-ink"
                 >
                   Keluar ({auth.username})
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {logoutConfirmOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="logout-confirm-title"
+          aria-describedby="logout-confirm-desc"
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+          onClick={() => {
+            if (!logoutBusy) setLogoutMode(null);
+          }}
+        >
+          <div
+            className="animate-toast-in w-full max-w-sm rounded-2xl bg-card p-6 shadow-[0_24px_60px_-24px_rgba(0,0,0,0.28),0_1px_3px_rgba(0,0,0,0.08)] ring-1 ring-neutral-200/70 sm:p-7"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-black text-white shadow-[0_8px_20px_-8px_rgba(0,0,0,0.45)]">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-5 w-5"
+                aria-hidden="true"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+            </div>
+
+            <h2
+              id="logout-confirm-title"
+              className="font-display text-xl font-bold tracking-[-0.02em] text-ink"
+            >
+              Keluar dari akun?
+            </h2>
+            <p
+              id="logout-confirm-desc"
+              className="mt-1.5 text-sm leading-relaxed text-muted"
+            >
+              Anda akan keluar dari akun{" "}
+              <span className="font-semibold text-ink">
+                {auth.username ?? "ini"}
+              </span>
+              . Anda perlu masuk kembali untuk mengakses fitur pengurus.
+            </p>
+
+            <div className="mt-6 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={logoutBusy}
+                onClick={() => setLogoutMode(null)}
+                className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center rounded-xl border border-neutral-200 bg-white px-4 text-sm font-medium text-ink transition outline-none hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-black/20 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={logoutBusy}
+                onClick={() => void confirmLogout()}
+                className="inline-flex h-10 flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-black px-4 text-sm font-semibold text-white transition outline-none hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-black/30 focus-visible:ring-offset-1 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {logoutBusy ? (
+                  <>
+                    <svg
+                      className="h-4 w-4 animate-spin"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                      />
+                      <path
+                        className="opacity-90"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4z"
+                      />
+                    </svg>
+                    <span>Keluar...</span>
+                  </>
+                ) : (
+                  "Ya, Keluar"
+                )}
+              </button>
             </div>
           </div>
         </div>

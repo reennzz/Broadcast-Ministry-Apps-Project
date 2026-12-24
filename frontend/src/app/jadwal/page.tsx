@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { errorMessage, useAuth, useGuard } from "@/components/auth-provider";
 import {
   Button,
-  FilterPill,
   MonthField,
   Notice,
   inputClass,
@@ -73,11 +72,9 @@ export default function JadwalPage() {
   const auth = useAuth();
   const guard = useGuard();
   const isAdmin = auth.ready && Boolean(auth.username);
-  const canViewAllDates = auth.ready && auth.role === "ADMIN";
+  const isFullAdmin = auth.ready && auth.role === "ADMIN";
   const now = useMemo(() => new Date(), []);
 
-  const [filterMode, setFilterMode] = useState<"ALL" | "MONTH">("ALL");
-  const activeFilterMode = canViewAllDates ? filterMode : "MONTH";
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
 
@@ -97,13 +94,8 @@ export default function JadwalPage() {
     setLoading(true);
     setError(null);
     try {
-      const schedulePath =
-        activeFilterMode === "MONTH"
-          ? (() => {
-              const { start, end } = monthBounds(year, month);
-              return `/schedule?from=${start}&to=${end}`;
-            })()
-          : "/schedule";
+      const { start, end } = monthBounds(year, month);
+      const schedulePath = `/schedule?from=${start}&to=${end}`;
       const [scheduleRows, memberRows] = await Promise.all([
         api<ServiceDay[]>(schedulePath),
         isAdmin ? api<Member[]>(`/members?year=${year}`) : Promise.resolve([]),
@@ -115,7 +107,7 @@ export default function JadwalPage() {
     } finally {
       setLoading(false);
     }
-  }, [auth.ready, isAdmin, activeFilterMode, year, month]);
+  }, [auth.ready, isAdmin, year, month]);
 
   useEffect(() => {
     void loadData();
@@ -230,17 +222,10 @@ export default function JadwalPage() {
         month: "long",
         year: "numeric",
       }).format(new Date(year, month - 1, 1));
-      const filename =
-        activeFilterMode === "MONTH"
-          ? `serving-schedule-${monthSlug}.png`
-          : "serving-schedule.png";
-      const scopeLabel =
-        activeFilterMode === "MONTH" ? monthLabel : "Semua Tanggal";
-      await downloadScheduleImage(days, filename, scopeLabel);
+      const filename = `serving-schedule-${monthSlug}.png`;
+      await downloadScheduleImage(days, filename, monthLabel);
       setStatusMessage(
-        activeFilterMode === "MONTH"
-          ? `Gambar jadwal ${monthLabel} (${days.length} tanggal, Barat & Utara) berhasil diunduh.`
-          : `Gambar jadwal semua tanggal (${days.length} tanggal, Barat & Utara) berhasil diunduh.`,
+        `Gambar jadwal ${monthLabel} (${days.length} tanggal, Barat & Utara) berhasil diunduh.`,
       );
     } catch (err: unknown) {
       setError(errorMessage(err));
@@ -258,11 +243,7 @@ export default function JadwalPage() {
         method: "POST",
         body: JSON.stringify({ from: "2026-12-01", to: "2027-12-31" }),
       });
-      if (activeFilterMode === "ALL") {
-        setDays(result.days);
-      } else {
-        await loadData();
-      }
+      await loadData();
       setStatusMessage(
         `Kalender disinkronkan (${result.total} tanggal Feast; +${result.added.length} ditambah, -${result.removed.length} dihapus).`,
       );
@@ -287,7 +268,7 @@ export default function JadwalPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {canViewAllDates && (
+          {isFullAdmin && (
             <Button
               type="button"
               variant="ghost"
@@ -305,7 +286,7 @@ export default function JadwalPage() {
           >
             {downloading ? "Menyiapkan Gambar..." : "Download Gambar Jadwal"}
           </Button>
-          {canViewAllDates && (
+          {isFullAdmin && (
             <form
               onSubmit={handleAddDate}
               className="flex flex-wrap items-center gap-2"
@@ -328,36 +309,16 @@ export default function JadwalPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3">
         <div className="flex flex-wrap items-center gap-2">
-          {canViewAllDates && (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <FilterPill
-                active={activeFilterMode === "ALL"}
-                onClick={() => setFilterMode("ALL")}
-              >
-                Semua Tanggal
-              </FilterPill>
-              <FilterPill
-                active={activeFilterMode === "MONTH"}
-                onClick={() => setFilterMode("MONTH")}
-              >
-                Per Bulan
-              </FilterPill>
-            </div>
-          )}
-          {!canViewAllDates && (
-            <span className="text-xs font-medium text-muted">Bulan:</span>
-          )}
-          {activeFilterMode === "MONTH" && (
-            <MonthField
-              year={year}
-              month={month}
-              className="h-8 text-xs"
-              onChange={(nextYear, nextMonth) => {
-                setYear(nextYear);
-                setMonth(nextMonth);
-              }}
-            />
-          )}
+          <span className="text-xs font-medium text-muted">Bulan:</span>
+          <MonthField
+            year={year}
+            month={month}
+            className="h-8 text-xs"
+            onChange={(nextYear, nextMonth) => {
+              setYear(nextYear);
+              setMonth(nextMonth);
+            }}
+          />
         </div>
 
         <p className="text-xs text-muted">
@@ -376,8 +337,8 @@ export default function JadwalPage() {
         </div>
       ) : days.length === 0 ? (
         <div className="rounded-2xl border border-line bg-white p-10 text-center text-sm text-muted">
-          {canViewAllDates
-            ? "Belum ada tanggal Feast di rentang ini. Tambahkan tanggal baru di atas atau pilih \u201CSemua Tanggal\u201D."
+          {isFullAdmin
+            ? "Belum ada tanggal Feast di bulan ini. Tambahkan tanggal baru di atas."
             : "Belum ada jadwal Feast di bulan ini."}
         </div>
       ) : (

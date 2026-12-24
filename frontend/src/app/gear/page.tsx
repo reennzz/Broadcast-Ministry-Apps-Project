@@ -24,7 +24,9 @@ export default function GearPage() {
 
   const [items, setItems] = useState<GearItem[]>([]);
   const [search, setSearch] = useState("");
+  const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<GearItem | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<GearItem | null>(null);
 
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -86,6 +88,13 @@ export default function GearPage() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   }
 
+  function startCreate() {
+    resetForm();
+    setError(null);
+    setStatusMessage(null);
+    setModalOpen(true);
+  }
+
   function startEdit(item: GearItem) {
     setEditing(item);
     setName(item.name);
@@ -95,7 +104,13 @@ export default function GearPage() {
     if (fileInputRef.current) fileInputRef.current.value = "";
     setError(null);
     setStatusMessage(null);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    setModalOpen(true);
+  }
+
+  function closeModal() {
+    if (saving) return;
+    setModalOpen(false);
+    resetForm();
   }
 
   function handleFileChange(nextFile: File | null) {
@@ -155,6 +170,7 @@ export default function GearPage() {
         );
         setStatusMessage(`Gear "${created.name}" ditambahkan.`);
       }
+      setModalOpen(false);
       resetForm();
     } catch (err: unknown) {
       if (guard(err)) return;
@@ -164,15 +180,20 @@ export default function GearPage() {
     }
   }
 
-  async function handleDelete(item: GearItem) {
-    if (!window.confirm(`Hapus gear "${item.name}"?`)) return;
+  async function handleConfirmDelete() {
+    if (!confirmDelete) return;
+    const item = confirmDelete;
     setDeletingId(item.id);
     setError(null);
     setStatusMessage(null);
     try {
       await api(`/gear/${item.id}`, { method: "DELETE" });
       setItems((prev) => prev.filter((row) => row.id !== item.id));
-      if (editing?.id === item.id) resetForm();
+      if (editing?.id === item.id) {
+        setModalOpen(false);
+        resetForm();
+      }
+      setConfirmDelete(null);
       setStatusMessage(`Gear "${item.name}" dihapus.`);
     } catch (err: unknown) {
       if (guard(err)) return;
@@ -227,98 +248,16 @@ export default function GearPage() {
             onChange={setSearch}
             placeholder="Cari gear atau nomor seri..."
           />
+          {isFullAdmin && (
+            <Button type="button" onClick={startCreate}>
+              Tambah Gear
+            </Button>
+          )}
         </div>
       </div>
 
       {error && <Notice>{error}</Notice>}
       {statusMessage && <Notice variant="success">{statusMessage}</Notice>}
-
-      {isFullAdmin && (
-        <section className="rounded-2xl border border-line bg-white p-5">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-xl font-bold text-black">
-              {editing ? `Ubah Gear: ${editing.name}` : "Tambah Gear Baru"}
-            </h2>
-            {editing && (
-              <Button type="button" variant="ghost" onClick={resetForm}>
-                Batal Ubah
-              </Button>
-            )}
-          </div>
-
-          <form onSubmit={handleSubmit} className="grid gap-4 sm:grid-cols-2">
-            <Field label="Nama Gear">
-              <input
-                type="text"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-                maxLength={120}
-                className={inputClass}
-                placeholder="Contoh: Sony FX3"
-              />
-            </Field>
-
-            <Field label="Nomor Seri">
-              <input
-                type="text"
-                value={serialNumber}
-                onChange={(event) => setSerialNumber(event.target.value)}
-                maxLength={120}
-                className={inputClass}
-                placeholder="Opsional"
-              />
-            </Field>
-
-            <Field label="Deskripsi">
-              <input
-                type="text"
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                maxLength={500}
-                className={inputClass}
-                placeholder="Keterangan singkat kondisi/kelengkapan"
-              />
-            </Field>
-
-            <Field label="Foto Gear (JPG, PNG, atau WebP, maks. 5 MB)">
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(event) =>
-                  handleFileChange(event.target.files?.[0] ?? null)
-                }
-                className="block w-full rounded-lg border border-line bg-white px-3 py-1.5 text-sm text-muted file:mr-3 file:rounded-md file:border file:border-neutral-300 file:bg-neutral-100 file:px-3 file:py-1 file:text-xs file:font-medium file:text-black"
-              />
-            </Field>
-
-            {shownPreview && (
-              <div className="sm:col-span-2">
-                <p className="mb-1 text-xs font-medium text-muted">
-                  Pratinjau Foto
-                </p>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={shownPreview}
-                  alt="Pratinjau gear"
-                  className="h-40 w-60 rounded-xl border border-line object-cover"
-                />
-              </div>
-            )}
-
-            <div className="flex justify-end sm:col-span-2">
-              <Button type="submit" disabled={saving}>
-                {saving
-                  ? "Menyimpan..."
-                  : editing
-                    ? "Simpan Perubahan"
-                    : "Tambah Gear"}
-              </Button>
-            </div>
-          </form>
-        </section>
-      )}
 
       {loading ? (
         <div className="rounded-2xl border border-line bg-white p-10 text-center text-sm text-muted">
@@ -380,7 +319,7 @@ export default function GearPage() {
                       type="button"
                       variant="danger"
                       disabled={deletingId === item.id}
-                      onClick={() => void handleDelete(item)}
+                      onClick={() => setConfirmDelete(item)}
                     >
                       {deletingId === item.id ? "..." : "Hapus"}
                     </Button>
@@ -390,6 +329,185 @@ export default function GearPage() {
             </article>
           ))}
         </section>
+      )}
+
+      {isFullAdmin && modalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="gear-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeModal();
+          }}
+        >
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-4 border-b border-line pb-3">
+              <div>
+                <h2
+                  id="gear-modal-title"
+                  className="font-display text-lg font-bold text-black"
+                >
+                  {editing ? `Ubah Gear: ${editing.name}` : "Tambah Gear Baru"}
+                </h2>
+                <p className="text-xs text-muted">
+                  Lengkapi detail peralatan, nomor seri, dan foto gear.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Tutup modal"
+                disabled={saving}
+                onClick={closeModal}
+                className="cursor-pointer rounded-md p-1 text-muted hover:bg-neutral-100 hover:text-black disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+              <Field label="Nama Gear">
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  required
+                  maxLength={120}
+                  autoFocus
+                  className={inputClass}
+                  placeholder="Contoh: Sony FX3"
+                />
+              </Field>
+
+              <Field label="Nomor Seri">
+                <input
+                  type="text"
+                  value={serialNumber}
+                  onChange={(event) => setSerialNumber(event.target.value)}
+                  maxLength={120}
+                  className={inputClass}
+                  placeholder="Opsional"
+                />
+              </Field>
+
+              <Field label="Deskripsi">
+                <input
+                  type="text"
+                  value={description}
+                  onChange={(event) => setDescription(event.target.value)}
+                  maxLength={500}
+                  className={inputClass}
+                  placeholder="Keterangan singkat kondisi/kelengkapan"
+                />
+              </Field>
+
+              <Field label="Foto Gear (JPG, PNG, atau WebP, maks. 5 MB)">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(event) =>
+                    handleFileChange(event.target.files?.[0] ?? null)
+                  }
+                  className="block w-full rounded-lg border border-line bg-white px-3 py-1.5 text-sm text-muted file:mr-3 file:rounded-md file:border file:border-neutral-300 file:bg-neutral-100 file:px-3 file:py-1 file:text-xs file:font-medium file:text-black"
+                />
+              </Field>
+
+              {shownPreview && (
+                <div>
+                  <p className="mb-1 text-xs font-medium text-muted">
+                    Pratinjau Foto
+                  </p>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={shownPreview}
+                    alt="Pratinjau gear"
+                    className="h-40 w-60 rounded-xl border border-line object-cover"
+                  />
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 border-t border-line pt-4">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  disabled={saving}
+                  onClick={closeModal}
+                >
+                  Batal
+                </Button>
+                <Button type="submit" disabled={saving}>
+                  {saving
+                    ? "Menyimpan..."
+                    : editing
+                      ? "Simpan Perubahan"
+                      : "Tambah Gear"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {isFullAdmin && confirmDelete && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="gear-delete-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget && !deletingId) {
+              setConfirmDelete(null);
+            }
+          }}
+        >
+          <div className="w-full max-w-md rounded-2xl border border-line bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-4 border-b border-line pb-3">
+              <h2
+                id="gear-delete-modal-title"
+                className="font-display text-lg font-bold text-black"
+              >
+                Konfirmasi Hapus Gear
+              </h2>
+              <button
+                type="button"
+                aria-label="Tutup popup"
+                disabled={Boolean(deletingId)}
+                onClick={() => setConfirmDelete(null)}
+                className="cursor-pointer rounded-md p-1 text-muted hover:bg-neutral-100 hover:text-black disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                ✕
+              </button>
+            </div>
+
+            <p className="mt-4 text-sm text-foreground">
+              Apakah Anda yakin ingin menghapus gear{" "}
+              <span className="font-semibold text-black">
+                &ldquo;{confirmDelete.name}&rdquo;
+              </span>
+              ? Tindakan ini tidak dapat dibatalkan.
+            </p>
+
+            <div className="mt-6 flex justify-end gap-2 border-t border-line pt-4">
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={Boolean(deletingId)}
+                onClick={() => setConfirmDelete(null)}
+              >
+                Batal
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                disabled={Boolean(deletingId)}
+                onClick={() => void handleConfirmDelete()}
+              >
+                {deletingId ? "Menghapus..." : "Ya, Hapus"}
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
