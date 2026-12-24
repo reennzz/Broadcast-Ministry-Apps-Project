@@ -118,6 +118,7 @@ export default function TicketPage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [commentBody, setCommentBody] = useState("");
   const [commentBusy, setCommentBusy] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<TicketItem | null>(null);
 
   const loadData = useCallback(async () => {
     if (!hasAccess) {
@@ -144,6 +145,17 @@ export default function TicketPage() {
     if (!auth.ready) return;
     void loadData();
   }, [auth.ready, loadData]);
+
+  useEffect(() => {
+    if (!deleteTarget) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && busyId !== deleteTarget?.id) {
+        setDeleteTarget(null);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [deleteTarget, busyId]);
 
   const filteredTickets = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -301,11 +313,13 @@ export default function TicketPage() {
     }
   }
 
-  async function handleDelete(ticket: TicketItem) {
-    const confirmed = window.confirm(
-      `Hapus ticket ${ticket.code} ("${ticket.title}")?`,
-    );
-    if (!confirmed) return;
+  function handleDelete(ticket: TicketItem) {
+    setDeleteTarget(ticket);
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    const ticket = deleteTarget;
 
     setBusyId(ticket.id);
     setError(null);
@@ -313,6 +327,7 @@ export default function TicketPage() {
       await api(`/tickets/${ticket.id}`, { method: "DELETE" });
       setTickets((prev) => prev.filter((item) => item.id !== ticket.id));
       setDetailTicket((prev) => (prev && prev.id === ticket.id ? null : prev));
+      setDeleteTarget(null);
       setStatusMessage(`Ticket ${ticket.code} dihapus`);
     } catch (err: unknown) {
       setError(errorMessage(err));
@@ -1385,6 +1400,80 @@ export default function TicketPage() {
                 </Button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-[1px]"
+          onClick={() => {
+            if (busyId !== deleteTarget.id) setDeleteTarget(null);
+          }}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-ticket-title"
+            className="w-full max-w-md overflow-hidden rounded-xl border border-line bg-white shadow-xl"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="flex items-start gap-4 p-6">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-red-200 bg-red-50 text-red-600">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  className="h-5 w-5"
+                >
+                  <path d="M3 6h18" />
+                  <path d="M8 6V4h8v2" />
+                  <path d="M19 6l-1 14H6L5 6" />
+                  <path d="M10 11v6" />
+                  <path d="M14 11v6" />
+                </svg>
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <h2
+                  id="delete-ticket-title"
+                  className="text-base font-semibold text-ink"
+                >
+                  Hapus Ticket?
+                </h2>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted">
+                  Apakah Anda yakin ingin menghapus ticket{" "}
+                  <span className="font-semibold text-ink">
+                    {deleteTarget.code}
+                  </span>{" "}
+                  (&ldquo;{deleteTarget.title}&rdquo;)? Tindakan ini tidak dapat
+                  dibatalkan.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 border-t border-line bg-neutral-50/70 px-6 py-4">
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={busyId === deleteTarget.id}
+                onClick={() => setDeleteTarget(null)}
+              >
+                Batal
+              </Button>
+              <button
+                type="button"
+                disabled={busyId === deleteTarget.id}
+                onClick={() => void confirmDelete()}
+                className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-red-600 px-3.5 text-sm font-medium text-white transition outline-none hover:bg-red-700 focus-visible:ring-2 focus-visible:ring-red-500/40 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {busyId === deleteTarget.id ? "Menghapus..." : "Hapus Ticket"}
+              </button>
+            </div>
           </div>
         </div>
       )}
