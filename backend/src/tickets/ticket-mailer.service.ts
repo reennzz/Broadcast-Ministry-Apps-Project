@@ -26,10 +26,11 @@ export class TicketMailerService {
       return false;
     }
 
-    const transporter = this.getTransporter();
-    if (!transporter) {
+    const webhook = this.getWebhookConfig();
+    const transporter = webhook ? null : this.getTransporter();
+    if (!webhook && !transporter) {
       this.logger.warn(
-        `SMTP belum dikonfigurasi. Lewati pengiriman email untuk ${payload.ticketCode}.`,
+        `Email belum dikonfigurasi. Isi MAIL_WEBHOOK_URL dan MAIL_SECRET, atau SMTP_HOST, SMTP_USER, dan SMTP_PASS. Lewati pengiriman email untuk ${payload.ticketCode}.`,
       );
       return false;
     }
@@ -76,13 +77,23 @@ export class TicketMailerService {
     });
 
     try {
-      await transporter.sendMail({
-        from,
-        to: recipient,
-        subject,
-        text: textLines.join('\n'),
-        html,
-      });
+      const text = textLines.join('\n');
+      if (webhook) {
+        await this.sendViaWebhook(webhook, {
+          to: recipient,
+          subject,
+          text,
+          html,
+        });
+      } else if (transporter) {
+        await transporter.sendMail({
+          from,
+          to: recipient,
+          subject,
+          text,
+          html,
+        });
+      }
       this.logger.log(
         `Email notifikasi ${payload.ticketCode} berhasil dikirim ke ${recipient}.`,
       );
@@ -93,6 +104,49 @@ export class TicketMailerService {
         error instanceof Error ? error.stack : String(error),
       );
       return false;
+    }
+  }
+
+  private getWebhookConfig(): { url: string; secret: string } | null {
+    const url = process.env.MAIL_WEBHOOK_URL?.trim();
+    const secret = process.env.MAIL_SECRET?.trim();
+    if (!url || !secret) {
+      return null;
+    }
+    return { url, secret };
+  }
+
+  private async sendViaWebhook(
+    webhook: { url: string; secret: string },
+    message: { to: string; subject: string; text: string; html: string },
+  ): Promise<void> {
+    const response = await fetch(webhook.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        secret: webhook.secret,
+        to: message.to,
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+      }),
+      redirect: 'follow',
+      signal: AbortSignal.timeout(20_000),
+    });
+
+    const raw = await response.text();
+    let parsed: { ok?: boolean; error?: string } | null = null;
+    try {
+      parsed = JSON.parse(raw) as { ok?: boolean; error?: string };
+    } catch {
+      parsed = null;
+    }
+
+    if (!response.ok || !parsed?.ok) {
+      const detail = parsed?.error || raw.replace(/\s+/g, ' ').slice(0, 180);
+      throw new Error(
+        `Apps Script menolak pengiriman (${response.status}): ${detail || 'respons kosong'}`,
+      );
     }
   }
 
