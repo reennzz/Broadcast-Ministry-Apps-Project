@@ -4,6 +4,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { canAccessTickets } from "@/lib/labels";
 
 const publicLinks = [
@@ -94,34 +96,23 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
       <div className="mt-auto space-y-2 border-t border-neutral-800 pt-4">
         {auth.ready && auth.canManageMaintenance && (
-          <button
-            type="button"
-            disabled={auth.maintenanceBusy}
-            aria-pressed={auth.maintenance}
-            onClick={() => {
-              void auth.toggleMaintenance();
-            }}
-            className={`flex w-full cursor-pointer items-center justify-between rounded-full px-4 py-2 text-left text-sm transition outline-none focus-visible:ring-2 focus-visible:ring-white/40 disabled:cursor-not-allowed disabled:opacity-50 ${
-              auth.maintenance
-                ? "bg-amber-400 font-semibold text-black hover:bg-amber-300"
-                : "border border-neutral-700 text-neutral-200 hover:bg-neutral-800 hover:text-white"
-            }`}
-          >
-            <span>Maintenance</span>
-            <span
-              className={`rounded-full px-2 py-0.5 text-[11px] font-bold tracking-wide ${
-                auth.maintenance
-                  ? "bg-black text-amber-300"
-                  : "bg-neutral-800 text-neutral-300"
-              }`}
+          <div className="flex items-center space-x-2.5 px-4 py-2">
+            <Switch
+              id="maintenance-mode"
+              checked={auth.maintenance}
+              disabled={auth.maintenanceBusy}
+              onCheckedChange={() => {
+                void auth.toggleMaintenance();
+              }}
+              className="focus-visible:ring-white/40 data-[state=checked]:bg-amber-400 data-[state=unchecked]:bg-neutral-700 data-[state=checked]:[&>[data-slot=switch-thumb]]:bg-neutral-950"
+            />
+            <Label
+              htmlFor="maintenance-mode"
+              className="cursor-pointer text-sm font-medium text-neutral-200 hover:text-white"
             >
-              {auth.maintenanceBusy
-                ? "..."
-                : auth.maintenance
-                  ? "ON"
-                  : "OFF"}
-            </span>
-          </button>
+              {auth.maintenanceBusy ? "Memproses..." : "Maintenance Mode"}
+            </Label>
+          </div>
         )}
 
         {auth.ready && auth.username ? (
