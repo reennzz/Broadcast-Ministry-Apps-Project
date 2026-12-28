@@ -1,3 +1,4 @@
 .agent/
 .cursor/
 data/
+node_modules
