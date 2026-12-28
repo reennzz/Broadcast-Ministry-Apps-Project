@@ -681,8 +681,8 @@ export default function TicketPage() {
 
       {/* Main Content */}
       {loading ? (
-        <div className="rounded-xl border border-line bg-white p-10 text-center text-sm text-muted">
-          Memuat daftar ticket...
+        <div className="flex items-center justify-center rounded-xl border border-line bg-white p-10 text-muted">
+          <Spinner className="size-6" />
         </div>
       ) : viewMode === "board" ? (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -1131,7 +1131,9 @@ export default function TicketPage() {
                   {/* Comment List */}
                   <div className="mt-4 space-y-3">
                     {detailLoading && !detailTicket.comments ? (
-                      <p className="text-xs text-muted">Memuat komentar...</p>
+                      <div className="flex items-center justify-center py-4 text-muted">
+                        <Spinner className="size-6" />
+                      </div>
                     ) : !detailTicket.comments ||
                       detailTicket.comments.length === 0 ? (
                       <p className="rounded-lg border border-dashed border-neutral-200 p-4 text-center text-xs text-muted">

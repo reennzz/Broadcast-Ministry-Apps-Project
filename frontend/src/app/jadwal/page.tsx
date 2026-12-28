@@ -354,8 +354,8 @@ export default function JadwalPage() {
       {statusMessage && <Notice variant="success">{statusMessage}</Notice>}
 
       {loading ? (
-        <div className="rounded-2xl border border-line bg-white p-10 text-center text-sm text-muted">
-          Memuat jadwal...
+        <div className="flex items-center justify-center rounded-2xl border border-line bg-white p-10 text-muted">
+          <Spinner className="size-6" />
         </div>
       ) : days.length === 0 ? (
         <div className="rounded-2xl border border-line bg-white p-10 text-center text-sm text-muted">

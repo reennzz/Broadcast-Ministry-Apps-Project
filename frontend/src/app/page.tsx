@@ -404,9 +404,9 @@ export default function DashboardPage() {
         </div>
 
         {loading && !data ? (
-          <p className="py-10 text-center text-sm text-muted">
-            Memuat data pelayanan...
-          </p>
+          <div className="flex items-center justify-center py-10 text-muted">
+            <Spinner className="size-6" />
+          </div>
         ) : filteredMembers.length === 0 ? (
           <p className="py-10 text-center text-sm text-muted">
             Tidak ada anggota yang cocok dengan filter ini.

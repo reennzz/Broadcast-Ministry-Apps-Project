@@ -546,9 +546,9 @@ export default function AnggotaPage() {
         </div>
 
         {loading || !auth.ready ? (
-          <p className="py-8 text-center text-sm text-muted">
-            Memuat daftar anggota...
-          </p>
+          <div className="flex items-center justify-center py-8 text-muted">
+            <Spinner className="size-6" />
+          </div>
         ) : filtered.length === 0 ? (
           <p className="py-8 text-center text-sm text-muted">
             Tidak ada anggota ditemukan.

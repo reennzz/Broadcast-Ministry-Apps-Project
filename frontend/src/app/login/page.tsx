@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { errorMessage, useAuth } from "@/components/auth-provider";
+import { Spinner } from "@/components/ui/spinner";
 
 const loginInputClass =
   "h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50/60 pl-10 pr-4 text-sm text-foreground outline-none transition placeholder:text-neutral-400 hover:border-neutral-300 focus:border-black focus:bg-white focus:ring-4 focus:ring-black/[0.06] disabled:cursor-not-allowed disabled:opacity-60";
@@ -273,8 +274,8 @@ export default function LoginPage() {
     <Suspense
       fallback={
         <div className="flex min-h-[calc(100vh-8rem)] items-center justify-center py-6">
-          <div className="w-full max-w-[420px] rounded-2xl bg-card p-9 text-center text-sm text-muted shadow-[0_24px_60px_-24px_rgba(0,0,0,0.18),0_1px_3px_rgba(0,0,0,0.06)] ring-1 ring-neutral-200/70">
-            Memuat form masuk...
+          <div className="flex w-full max-w-[420px] items-center justify-center rounded-2xl bg-card p-9 text-muted shadow-[0_24px_60px_-24px_rgba(0,0,0,0.18),0_1px_3px_rgba(0,0,0,0.06)] ring-1 ring-neutral-200/70">
+            <Spinner className="size-6" />
           </div>
         </div>
       }
