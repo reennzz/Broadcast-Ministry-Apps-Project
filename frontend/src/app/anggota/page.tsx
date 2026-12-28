@@ -10,6 +10,27 @@ import {
   SearchField,
   inputClass,
 } from "@/components/ui";
+import { Button as ShadcnButton } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Trash2, X } from "lucide-react";
 import { api } from "@/lib/api";
 import {
   LOCATION_LABELS,
@@ -75,6 +96,11 @@ export default function AnggotaPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<MemberFormState>(EMPTY_FORM);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteSearch, setDeleteSearch] = useState("");
+  const [selectedDeleteIds, setSelectedDeleteIds] = useState<string[]>([]);
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [busyMemberId, setBusyMemberId] = useState<string | null>(null);
@@ -174,6 +200,98 @@ export default function AnggotaPage() {
     setModalOpen(false);
     setEditingId(null);
     setForm(EMPTY_FORM);
+  }
+
+  const deleteCandidates = useMemo(() => {
+    const term = deleteSearch.trim().toLowerCase();
+    return members.filter((member) => {
+      if (!term) return true;
+      return (
+        member.nickname.toLowerCase().includes(term) ||
+        member.fullName.toLowerCase().includes(term)
+      );
+    });
+  }, [members, deleteSearch]);
+
+  const selectedMembers = useMemo(() => {
+    const idSet = new Set(selectedDeleteIds);
+    return members.filter((member) => idSet.has(member.id));
+  }, [members, selectedDeleteIds]);
+
+  const allDeleteCandidatesSelected =
+    deleteCandidates.length > 0 &&
+    deleteCandidates.every((member) => selectedDeleteIds.includes(member.id));
+  const someDeleteCandidatesSelected = deleteCandidates.some((member) =>
+    selectedDeleteIds.includes(member.id),
+  );
+
+  function openDeleteModal() {
+    setDeleteSearch("");
+    setSelectedDeleteIds([]);
+    setConfirmDeleteOpen(false);
+    setError(null);
+    setStatusMessage(null);
+    setDeleteModalOpen(true);
+  }
+
+  function closeDeleteModal() {
+    if (deleting) return;
+    setConfirmDeleteOpen(false);
+    setDeleteModalOpen(false);
+    setSelectedDeleteIds([]);
+    setDeleteSearch("");
+  }
+
+  function toggleDeleteMember(memberId: string) {
+    setSelectedDeleteIds((prev) =>
+      prev.includes(memberId)
+        ? prev.filter((id) => id !== memberId)
+        : [...prev, memberId],
+    );
+  }
+
+  function toggleSelectAllDeleteCandidates(checked: boolean) {
+    const candidateIds = deleteCandidates.map((member) => member.id);
+    if (checked) {
+      setSelectedDeleteIds((prev) =>
+        Array.from(new Set([...prev, ...candidateIds])),
+      );
+    } else {
+      const candidateSet = new Set(candidateIds);
+      setSelectedDeleteIds((prev) =>
+        prev.filter((id) => !candidateSet.has(id)),
+      );
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (selectedDeleteIds.length === 0) return;
+    setDeleting(true);
+    setError(null);
+    setStatusMessage(null);
+    try {
+      await Promise.all(
+        selectedDeleteIds.map((id) =>
+          api<{ id: string; deleted: boolean }>(`/members/${id}`, {
+            method: "DELETE",
+          }),
+        ),
+      );
+      const removedSet = new Set(selectedDeleteIds);
+      const removedCount = selectedDeleteIds.length;
+      setMembers((prev) => prev.filter((member) => !removedSet.has(member.id)));
+      setStatusMessage(`${removedCount} anggota berhasil dihapus.`);
+      setConfirmDeleteOpen(false);
+      setDeleteModalOpen(false);
+      setSelectedDeleteIds([]);
+      setDeleteSearch("");
+    } catch (err: unknown) {
+      if (guard(err)) return;
+      setError(errorMessage(err));
+      setConfirmDeleteOpen(false);
+    } finally {
+      setDeleting(false);
+    }
   }
 
   async function handleSubmit(event: React.FormEvent) {
@@ -294,9 +412,19 @@ export default function AnggotaPage() {
               </label>
             )}
             {canManageMembers && (
-              <Button type="button" onClick={startCreate}>
-                Tambah Anggota
-              </Button>
+              <>
+                <ShadcnButton
+                  type="button"
+                  variant="destructive"
+                  onClick={openDeleteModal}
+                >
+                  <Trash2 aria-hidden="true" />
+                  Hapus Anggota
+                </ShadcnButton>
+                <Button type="button" onClick={startCreate}>
+                  Tambah Anggota
+                </Button>
+              </>
             )}
           </div>
         )}
@@ -814,6 +942,198 @@ export default function AnggotaPage() {
           </div>
         </div>
       )}
+
+      {canManageMembers && deleteModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-member-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) closeDeleteModal();
+          }}
+        >
+          <div className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl border border-line bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-4 border-b border-line pb-3">
+              <div>
+                <h2
+                  id="delete-member-modal-title"
+                  className="font-display text-lg font-bold text-black"
+                >
+                  Hapus Anggota
+                </h2>
+                <p className="text-xs text-muted">
+                  Pilih anggota yang ingin dihapus dari daftar di bawah ini.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Tutup modal"
+                disabled={deleting}
+                onClick={closeDeleteModal}
+                className="cursor-pointer rounded-md p-1 text-muted hover:bg-neutral-100 hover:text-black disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+              <SearchField
+                value={deleteSearch}
+                onChange={setDeleteSearch}
+                ariaLabel="Cari anggota untuk dihapus"
+                placeholder="Cari nama..."
+              />
+              <span className="text-xs text-muted tabular-nums">
+                {selectedDeleteIds.length} dipilih
+              </span>
+            </div>
+
+            <div className="mt-4 min-h-0 flex-1 overflow-y-auto rounded-lg border border-neutral-200">
+              {deleteCandidates.length === 0 ? (
+                <p className="py-10 text-center text-sm text-muted">
+                  Tidak ada anggota ditemukan.
+                </p>
+              ) : (
+                <Table>
+                  <TableHeader className="sticky top-0 z-10 bg-white">
+                    <TableRow className="hover:bg-white">
+                      <TableHead className="w-10">
+                        <Checkbox
+                          aria-label="Pilih semua anggota"
+                          checked={
+                            allDeleteCandidatesSelected
+                              ? true
+                              : someDeleteCandidatesSelected
+                                ? "indeterminate"
+                                : false
+                          }
+                          onCheckedChange={toggleSelectAllDeleteCandidates}
+                        />
+                      </TableHead>
+                      <TableHead>Nama</TableHead>
+                      <TableHead>Lokasi</TableHead>
+                      <TableHead>Peran</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {deleteCandidates.map((member) => {
+                      const isSelected = selectedDeleteIds.includes(member.id);
+                      const roleText =
+                        [
+                          member.isPic ? "PIC" : null,
+                          member.canSwitcher ? "Switcher" : null,
+                          member.canCamper ? "Camper" : null,
+                        ]
+                          .filter(Boolean)
+                          .join(", ") || "-";
+
+                      return (
+                        <TableRow
+                          key={member.id}
+                          data-state={isSelected ? "selected" : undefined}
+                          onClick={() => toggleDeleteMember(member.id)}
+                          className="cursor-pointer"
+                        >
+                          <TableCell
+                            className="w-10"
+                            onClick={(event) => event.stopPropagation()}
+                          >
+                            <Checkbox
+                              aria-label={`Pilih ${member.nickname}`}
+                              checked={isSelected}
+                              onCheckedChange={() =>
+                                toggleDeleteMember(member.id)
+                              }
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <div className="font-medium text-neutral-900">
+                              {member.nickname}
+                            </div>
+                            {member.fullName !== member.nickname && (
+                              <div className="text-xs text-neutral-500">
+                                {member.fullName}
+                              </div>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-neutral-600">
+                            {LOCATION_LABELS[member.location]}
+                          </TableCell>
+                          <TableCell className="text-neutral-700">
+                            {roleText}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              )}
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
+              <ShadcnButton
+                type="button"
+                variant="outline"
+                disabled={deleting}
+                onClick={closeDeleteModal}
+              >
+                Batal
+              </ShadcnButton>
+              <ShadcnButton
+                type="button"
+                variant="destructive"
+                disabled={selectedDeleteIds.length === 0 || deleting}
+                onClick={() => setConfirmDeleteOpen(true)}
+              >
+                <Trash2 aria-hidden="true" />
+                {selectedDeleteIds.length > 0
+                  ? `Hapus (${selectedDeleteIds.length})`
+                  : "Hapus"}
+              </ShadcnButton>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <AlertDialog
+        open={canManageMembers && confirmDeleteOpen}
+        onOpenChange={(open) => {
+          if (!deleting) setConfirmDeleteOpen(open);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Konfirmasi Hapus Anggota</AlertDialogTitle>
+            <AlertDialogDescription>
+              {selectedMembers.length === 1
+                ? `Apakah Anda yakin ingin menghapus anggota ${selectedMembers[0].nickname}${
+                    selectedMembers[0].fullName !== selectedMembers[0].nickname
+                      ? ` (${selectedMembers[0].fullName})`
+                      : ""
+                  }? Tindakan ini tidak dapat dibatalkan.`
+                : `Apakah Anda yakin ingin menghapus ${selectedMembers.length} anggota (${selectedMembers
+                    .map((member) => member.nickname)
+                    .join(", ")})? Tindakan ini tidak dapat dibatalkan.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              disabled={deleting}
+              onClick={() => setConfirmDeleteOpen(false)}
+            >
+              Batal
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              disabled={deleting}
+              onClick={() => void handleConfirmDelete()}
+            >
+              {deleting ? "Menghapus..." : "Hapus"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

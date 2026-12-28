@@ -74,6 +74,12 @@ export class MembersService {
     }
   }
 
+  async remove(id: string) {
+    await this.ensure(id);
+    await this.prisma.member.delete({ where: { id } });
+    return { id, deleted: true };
+  }
+
   private async ensure(id: string) {
     const member = await this.prisma.member.findUnique({ where: { id } });
     if (!member) throw new NotFoundException('Anggota tidak ditemukan');

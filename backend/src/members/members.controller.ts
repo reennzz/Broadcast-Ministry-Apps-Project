@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Delete,
   ForbiddenException,
   Get,
   Param,
@@ -48,6 +49,13 @@ export class MembersController {
   ) {
     assertAdminCanManageMembers(request.user?.role);
     return this.members.update(id, dto);
+  }
+
+  @Delete(':id')
+  @UseGuards(JwtAuthGuard)
+  remove(@Req() request: AuthRequest, @Param('id') id: string) {
+    assertAdminCanManageMembers(request.user?.role);
+    return this.members.remove(id);
   }
 
   private parseYear(year?: string) {
