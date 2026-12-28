@@ -11,7 +11,9 @@ import {
   inputClass,
 } from "@/components/ui";
 import { Button as ShadcnButton } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
   TableBody,
@@ -625,33 +627,41 @@ export default function AnggotaPage() {
                           </td>
                           <td className="py-3 pr-4">
                             {canManageMembers ? (
-                              <select
-                                aria-label={`Status ${member.nickname}`}
-                                value={member.active ? "ACTIVE" : "INACTIVE"}
-                                disabled={busyMemberId === member.id}
-                                onChange={(event) =>
-                                  void handleStatusChange(
-                                    member,
-                                    event.target.value === "ACTIVE",
-                                  )
-                                }
-                                className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium outline-none transition disabled:cursor-not-allowed disabled:opacity-60 ${statusToneClass(
-                                  member.active,
-                                )}`}
-                              >
-                                <option
-                                  value="ACTIVE"
-                                  className="bg-white text-green-700"
+                              <div className="flex flex-wrap items-center gap-2">
+                                <select
+                                  aria-label={`Status ${member.nickname}`}
+                                  value={member.active ? "ACTIVE" : "INACTIVE"}
+                                  disabled={busyMemberId === member.id}
+                                  onChange={(event) =>
+                                    void handleStatusChange(
+                                      member,
+                                      event.target.value === "ACTIVE",
+                                    )
+                                  }
+                                  className={`cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium outline-none transition disabled:cursor-not-allowed disabled:opacity-60 ${statusToneClass(
+                                    member.active,
+                                  )}`}
                                 >
-                                  Aktif
-                                </option>
-                                <option
-                                  value="INACTIVE"
-                                  className="bg-white text-red-700"
-                                >
-                                  Tidak Aktif
-                                </option>
-                              </select>
+                                  <option
+                                    value="ACTIVE"
+                                    className="bg-white text-green-700"
+                                  >
+                                    Aktif
+                                  </option>
+                                  <option
+                                    value="INACTIVE"
+                                    className="bg-white text-red-700"
+                                  >
+                                    Tidak Aktif
+                                  </option>
+                                </select>
+                                {busyMemberId === member.id && (
+                                  <Badge variant="secondary">
+                                    <Spinner data-icon="inline-start" />
+                                    Updating
+                                  </Badge>
+                                )}
+                              </div>
                             ) : (
                               <span
                                 className={`inline-flex rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusToneClass(
@@ -921,7 +931,13 @@ export default function AnggotaPage() {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2 border-t border-line pt-4">
+              <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
+                {canManageMembers && saving && (
+                  <Badge variant={editingId ? "secondary" : "outline"}>
+                    <Spinner data-icon="inline-start" />
+                    {editingId ? "Updating" : "Processing"}
+                  </Badge>
+                )}
                 <Button
                   type="button"
                   variant="ghost"

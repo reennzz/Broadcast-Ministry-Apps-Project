@@ -11,6 +11,8 @@ import {
   SearchField,
   buttonStyles,
 } from "@/components/ui";
+import { Badge } from "@/components/ui/badge";
+import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api";
 import {
   DashboardData,
@@ -217,14 +219,22 @@ export default function DashboardPage() {
             }}
           />
           {isFullAdmin && !isPic && (
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={syncing || downloading || loading}
-              onClick={() => void handleSynchronize()}
-            >
-              {syncing ? "Synchronizing..." : "Synchronize"}
-            </Button>
+            <div className="flex items-center gap-2">
+              {syncing && (
+                <Badge>
+                  <Spinner data-icon="inline-start" />
+                  Syncing
+                </Badge>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={syncing || downloading || loading}
+                onClick={() => void handleSynchronize()}
+              >
+                {syncing ? "Synchronizing..." : "Synchronize"}
+              </Button>
+            </div>
           )}
           {isFullAdmin && !isPic && (
             <Button

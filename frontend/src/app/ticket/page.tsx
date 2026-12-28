@@ -12,6 +12,8 @@ import {
   buttonStyles,
   inputClass,
 } from "@/components/ui";
+import { Badge } from "@/components/ui/badge";
+import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api";
 import {
   SITE_LABELS,
@@ -78,6 +80,7 @@ function initials(name: string) {
 export default function TicketPage() {
   const auth = useAuth();
   const hasAccess = auth.ready && canAccessTickets(auth.role);
+  const isFullAdmin = auth.ready && auth.role === "ADMIN";
   const lockedSite = useMemo(
     () => allowedTicketSiteForRole(auth.role),
     [auth.role],
@@ -88,6 +91,9 @@ export default function TicketPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [updatingAssigneeId, setUpdatingAssigneeId] = useState<string | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
@@ -376,6 +382,9 @@ export default function TicketPage() {
     }>,
   ) {
     setBusyId(ticketId);
+    if ("assigneeId" in patch) {
+      setUpdatingAssigneeId(ticketId);
+    }
     setError(null);
     try {
       const updated = await api<TicketItem>(`/tickets/${ticketId}`, {
@@ -395,6 +404,9 @@ export default function TicketPage() {
       setError(errorMessage(err));
     } finally {
       setBusyId(null);
+      if ("assigneeId" in patch) {
+        setUpdatingAssigneeId(null);
+      }
     }
   }
 
@@ -1201,23 +1213,31 @@ export default function TicketPage() {
                 </Field>
 
                 <Field label="Assignee (Admin)">
-                  <select
-                    disabled={busyId === detailTicket.id}
-                    value={detailTicket.assigneeId ?? ""}
-                    onChange={(event) =>
-                      void handleDetailPatch(detailTicket.id, {
-                        assigneeId: event.target.value || null,
-                      })
-                    }
-                    className={inputClass}
-                  >
-                    <option value="">Belum ditugaskan</option>
-                    {assignees.map((admin) => (
-                      <option key={admin.id} value={admin.id}>
-                        {admin.username}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="space-y-2">
+                    <select
+                      disabled={busyId === detailTicket.id}
+                      value={detailTicket.assigneeId ?? ""}
+                      onChange={(event) =>
+                        void handleDetailPatch(detailTicket.id, {
+                          assigneeId: event.target.value || null,
+                        })
+                      }
+                      className={inputClass}
+                    >
+                      <option value="">Belum ditugaskan</option>
+                      {assignees.map((admin) => (
+                        <option key={admin.id} value={admin.id}>
+                          {admin.username}
+                        </option>
+                      ))}
+                    </select>
+                    {isFullAdmin && updatingAssigneeId === detailTicket.id && (
+                      <Badge variant="secondary">
+                        <Spinner data-icon="inline-start" />
+                        Updating
+                      </Badge>
+                    )}
+                  </div>
                 </Field>
 
                 <Field label="Lokasi Feast">
@@ -1383,6 +1403,12 @@ export default function TicketPage() {
               </Field>
 
               <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
+                {isFullAdmin && saving && (
+                  <Badge variant={editing ? "secondary" : "outline"}>
+                    <Spinner data-icon="inline-start" />
+                    {editing ? "Updating" : "Processing"}
+                  </Badge>
+                )}
                 <Button
                   type="button"
                   variant="ghost"

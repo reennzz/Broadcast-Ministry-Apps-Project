@@ -9,6 +9,8 @@ import {
   SearchField,
   inputClass,
 } from "@/components/ui";
+import { Badge } from "@/components/ui/badge";
+import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api";
 import { downloadGearImage } from "@/lib/gear-image";
 import { GearItem } from "@/lib/labels";
@@ -427,7 +429,13 @@ export default function GearPage() {
                 </div>
               )}
 
-              <div className="flex justify-end gap-2 border-t border-line pt-4">
+              <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
+                {isFullAdmin && saving && (
+                  <Badge variant={editing ? "secondary" : "outline"}>
+                    <Spinner data-icon="inline-start" />
+                    {editing ? "Updating" : "Processing"}
+                  </Badge>
+                )}
                 <Button
                   type="button"
                   variant="ghost"

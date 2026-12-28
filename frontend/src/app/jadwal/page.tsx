@@ -8,6 +8,8 @@ import {
   Notice,
   inputClass,
 } from "@/components/ui";
+import { Badge } from "@/components/ui/badge";
+import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api";
 import {
   Assignee,
@@ -86,6 +88,11 @@ export default function JadwalPage() {
   const [downloading, setDownloading] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [slotAction, setSlotAction] = useState<{
+    date: string;
+    site: Site;
+    type: "updating" | "processing";
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
@@ -135,9 +142,15 @@ export default function JadwalPage() {
     role: Role,
     position: 1 | 2,
     memberId: string,
+    hasExisting: boolean,
   ) {
     const key = `slot:${date}:${site}:${role}:${position}`;
     setBusyKey(key);
+    setSlotAction({
+      date,
+      site,
+      type: hasExisting ? "updating" : "processing",
+    });
     setError(null);
     setStatusMessage(null);
     try {
@@ -158,6 +171,7 @@ export default function JadwalPage() {
       setError(errorMessage(err));
     } finally {
       setBusyKey(null);
+      setSlotAction(null);
     }
   }
 
@@ -269,14 +283,22 @@ export default function JadwalPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           {isFullAdmin && (
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={syncing || loading}
-              onClick={() => void handleSyncCalendar()}
-            >
-              {syncing ? "Menyinkronkan..." : "Sinkronkan Kalender"}
-            </Button>
+            <div className="flex items-center gap-2">
+              {syncing && (
+                <Badge>
+                  <Spinner data-icon="inline-start" />
+                  Syncing
+                </Badge>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={syncing || loading}
+                onClick={() => void handleSyncCalendar()}
+              >
+                {syncing ? "Menyinkronkan..." : "Sinkronkan Kalender"}
+              </Button>
+            </div>
           )}
           <Button
             type="button"
@@ -390,6 +412,22 @@ export default function JadwalPage() {
                                 LIT
                               </span>
                             )}
+                            {isFullAdmin &&
+                              slotAction?.date === day.date &&
+                              slotAction?.site === site && (
+                                <Badge
+                                  variant={
+                                    slotAction.type === "updating"
+                                      ? "secondary"
+                                      : "outline"
+                                  }
+                                >
+                                  <Spinner data-icon="inline-start" />
+                                  {slotAction.type === "updating"
+                                    ? "Updating"
+                                    : "Processing"}
+                                </Badge>
+                              )}
                           </div>
                           {canEditSite && (
                             <button
@@ -476,6 +514,7 @@ export default function JadwalPage() {
                                               role,
                                               position,
                                               event.target.value,
+                                              Boolean(current?.id),
                                             )
                                           }
                                           className={`min-w-0 w-full rounded-lg border bg-white px-2.5 py-2 text-sm text-foreground outline-none focus:ring-2 disabled:bg-neutral-100 ${theme.adminSelect}`}
