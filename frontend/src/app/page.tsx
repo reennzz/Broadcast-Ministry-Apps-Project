@@ -12,9 +12,19 @@ import {
   buttonStyles,
 } from "@/components/ui";
 import { toast } from "sonner";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api";
 import {
+  CAPABILITY_BADGE_CLASSES,
   DashboardData,
   LOCATION_LABELS,
   Location,
@@ -27,6 +37,21 @@ import { downloadDashboardSummary } from "@/lib/dashboard-summary";
 
 type LocationFilter = "ALL" | Location;
 type GroupFilter = "ALL" | "ZERO" | "UP_TO_FIVE" | "MORE_THAN_FIVE";
+
+const PAGE_SIZE = 10;
+
+function getPageItems(current: number, total: number): (number | "ellipsis")[] {
+  if (total <= 5) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  if (current <= 3) {
+    return [1, 2, 3, "ellipsis"];
+  }
+  if (current >= total - 2) {
+    return ["ellipsis", total - 2, total - 1, total];
+  }
+  return ["ellipsis", current - 1, current, current + 1, "ellipsis"];
+}
 
 function matchesGroup(member: Member, group: GroupFilter) {
   if (group === "ALL") return true;
@@ -65,6 +90,7 @@ export default function DashboardPage() {
   const [locationFilter, setLocationFilter] = useState<LocationFilter>("ALL");
   const [groupFilter, setGroupFilter] = useState<GroupFilter>("ALL");
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -126,6 +152,18 @@ export default function DashboardPage() {
     groupFilter,
     search,
   ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredMembers.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedMembers = useMemo(
+    () =>
+      filteredMembers.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filteredMembers, safePage],
+  );
+  const pageItems = useMemo(
+    () => getPageItems(safePage, totalPages),
+    [safePage, totalPages],
+  );
 
   const maxMonthCount = useMemo(
     () =>
@@ -218,6 +256,7 @@ export default function DashboardPage() {
             onChange={(nextYear, nextMonth) => {
               setYear(nextYear);
               setMonth(nextMonth);
+              setPage(1);
             }}
           />
           {isFullAdmin && !isPic && (
@@ -331,7 +370,10 @@ export default function DashboardPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <SearchField
               value={search}
-              onChange={setSearch}
+              onChange={(nextSearch) => {
+                setSearch(nextSearch);
+                setPage(1);
+              }}
               placeholder="Cari nama anggota..."
             />
             <div className="flex items-center gap-2 text-xs text-muted">
@@ -349,6 +391,7 @@ export default function DashboardPage() {
                     setLocationFilter("ALL");
                     setGroupFilter("ALL");
                     setSearch("");
+                    setPage(1);
                   }}
                 >
                   Reset Filter
@@ -366,7 +409,10 @@ export default function DashboardPage() {
                 <FilterPill
                   key={loc}
                   active={activeLocationFilter === loc}
-                  onClick={() => setLocationFilter(loc)}
+                  onClick={() => {
+                    setLocationFilter(loc);
+                    setPage(1);
+                  }}
                 >
                   {loc === "ALL" ? "Semua Lokasi" : LOCATION_LABELS[loc]}
                 </FilterPill>
@@ -388,7 +434,10 @@ export default function DashboardPage() {
                 <FilterPill
                   key={item.key}
                   active={groupFilter === item.key}
-                  onClick={() => setGroupFilter(item.key)}
+                  onClick={() => {
+                    setGroupFilter(item.key);
+                    setPage(1);
+                  }}
                 >
                   {item.label}
                 </FilterPill>
@@ -427,7 +476,7 @@ export default function DashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-200">
-                {filteredMembers.map((member) => {
+                {paginatedMembers.map((member) => {
                   const monthCount = member.monthCount ?? 0;
                   const monthBar = Math.round((monthCount / maxMonthCount) * 100);
                   const yearBar = Math.round((member.yearCount / maxYearCount) * 100);
@@ -456,7 +505,10 @@ export default function DashboardPage() {
                             capabilities.map((cap) => (
                               <span
                                 key={cap}
-                                className="rounded border border-neutral-300 bg-neutral-100 px-2 py-0.5 text-xs text-black"
+                                className={`rounded border px-2 py-0.5 text-xs ${
+                                  CAPABILITY_BADGE_CLASSES[cap ?? ""] ??
+                                  "border-neutral-300 bg-neutral-100 text-black"
+                                }`}
                               >
                                 {cap}
                               </span>
@@ -511,6 +563,42 @@ export default function DashboardPage() {
               </tbody>
             </table>
 
+            {totalPages > 1 && (
+              <Pagination className="mt-5 pt-2">
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      disabled={safePage <= 1}
+                      onClick={() => setPage(Math.max(1, safePage - 1))}
+                    />
+                  </PaginationItem>
+                  {pageItems.map((item, idx) =>
+                    item === "ellipsis" ? (
+                      <PaginationItem key={`ellipsis-${idx}`}>
+                        <PaginationEllipsis />
+                      </PaginationItem>
+                    ) : (
+                      <PaginationItem key={item}>
+                        <PaginationLink
+                          isActive={item === safePage}
+                          onClick={() => setPage(item)}
+                        >
+                          {item}
+                        </PaginationLink>
+                      </PaginationItem>
+                    ),
+                  )}
+                  <PaginationItem>
+                    <PaginationNext
+                      disabled={safePage >= totalPages}
+                      onClick={() =>
+                        setPage(Math.min(totalPages, safePage + 1))
+                      }
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            )}
           </div>
         )}
       </section>

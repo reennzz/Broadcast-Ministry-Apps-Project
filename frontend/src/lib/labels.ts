@@ -183,6 +183,12 @@ export const SITE_LABELS: Record<Site, string> = {
   UTARA: "Utara",
 };
 
+export const CAPABILITY_BADGE_CLASSES: Record<string, string> = {
+  PIC: "border-green-300 bg-green-100 text-green-900",
+  Switcher: "border-yellow-300 bg-yellow-100 text-yellow-900",
+  Camper: "border-blue-300 bg-blue-100 text-blue-900",
+};
+
 export function yearGroup(count: number) {
   if (count <= 0) return "Belum pernah";
   if (count <= 5) return "Sampai 5 kali";

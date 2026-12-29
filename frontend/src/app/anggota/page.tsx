@@ -35,6 +35,7 @@ import {
 import { Trash2, X } from "lucide-react";
 import { api } from "@/lib/api";
 import {
+  CAPABILITY_BADGE_CLASSES,
   LOCATION_LABELS,
   Location,
   Member,
@@ -611,7 +612,10 @@ export default function AnggotaPage() {
                             caps.map((cap) => (
                               <span
                                 key={cap}
-                                className="rounded border border-neutral-300 bg-neutral-100 px-2 py-0.5 text-xs text-black"
+                                className={`rounded border px-2 py-0.5 text-xs ${
+                                  CAPABILITY_BADGE_CLASSES[cap ?? ""] ??
+                                  "border-neutral-300 bg-neutral-100 text-black"
+                                }`}
                               >
                                 {cap}
                               </span>
