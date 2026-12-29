@@ -9,7 +9,7 @@ import {
   Site,
 } from "@/lib/labels";
 
-const FONT_STACK = '"Century Gothic", CenturyGothic, Arial, sans-serif';
+const FONT_STACK = '"Geist", "Inter", system-ui, -apple-system, "Segoe UI", Arial, sans-serif';
 
 function roundRectPath(
   ctx: CanvasRenderingContext2D,
