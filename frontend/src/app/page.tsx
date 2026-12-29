@@ -11,7 +11,7 @@ import {
   SearchField,
   buttonStyles,
 } from "@/components/ui";
-import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api";
 import {
@@ -150,6 +150,7 @@ export default function DashboardPage() {
     setSyncing(true);
     setDlError(null);
     setDlSuccess(null);
+    const toastId = toast.loading("Syncing");
     try {
       const result = await api<SyncSpreadsheetResult>(
         `/dashboard/sync?year=${year}&month=${month}`,
@@ -168,6 +169,7 @@ export default function DashboardPage() {
       if (guard(err)) return;
       setDlError(errorMessage(err));
     } finally {
+      toast.dismiss(toastId);
       setSyncing(false);
     }
   }
@@ -219,22 +221,14 @@ export default function DashboardPage() {
             }}
           />
           {isFullAdmin && !isPic && (
-            <div className="flex items-center gap-2">
-              {syncing && (
-                <Badge>
-                  <Spinner data-icon="inline-start" />
-                  Syncing
-                </Badge>
-              )}
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={syncing || downloading || loading}
-                onClick={() => void handleSynchronize()}
-              >
-                {syncing ? "Synchronizing..." : "Synchronize"}
-              </Button>
-            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={syncing || downloading || loading}
+              onClick={() => void handleSynchronize()}
+            >
+              {syncing ? "Synchronizing..." : "Synchronize"}
+            </Button>
           )}
           {isFullAdmin && !isPic && (
             <Button

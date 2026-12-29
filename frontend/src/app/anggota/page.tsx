@@ -10,8 +10,8 @@ import {
   SearchField,
   inputClass,
 } from "@/components/ui";
+import { toast } from "sonner";
 import { Button as ShadcnButton } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -301,6 +301,9 @@ export default function AnggotaPage() {
     setSaving(true);
     setError(null);
     setStatusMessage(null);
+    const toastId = canManageMembers
+      ? toast.loading(editingId ? "Updating" : "Processing")
+      : null;
     try {
       if (editingId) {
         const updated = await api<Member>(`/members/${editingId}`, {
@@ -343,6 +346,7 @@ export default function AnggotaPage() {
       if (guard(err)) return;
       setError(errorMessage(err));
     } finally {
+      if (toastId !== null) toast.dismiss(toastId);
       setSaving(false);
     }
   }
@@ -352,6 +356,7 @@ export default function AnggotaPage() {
     setBusyMemberId(member.id);
     setError(null);
     setStatusMessage(null);
+    const toastId = toast.loading("Updating");
     try {
       const updated = await api<Member>(`/members/${member.id}`, {
         method: "PATCH",
@@ -378,6 +383,7 @@ export default function AnggotaPage() {
       if (guard(err)) return;
       setError(errorMessage(err));
     } finally {
+      toast.dismiss(toastId);
       setBusyMemberId(null);
     }
   }
@@ -655,12 +661,6 @@ export default function AnggotaPage() {
                                     Tidak Aktif
                                   </option>
                                 </select>
-                                {busyMemberId === member.id && (
-                                  <Badge variant="secondary">
-                                    <Spinner data-icon="inline-start" />
-                                    Updating
-                                  </Badge>
-                                )}
                               </div>
                             ) : (
                               <span
@@ -932,12 +932,6 @@ export default function AnggotaPage() {
               </div>
 
               <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
-                {canManageMembers && saving && (
-                  <Badge variant={editingId ? "secondary" : "outline"}>
-                    <Spinner data-icon="inline-start" />
-                    {editingId ? "Updating" : "Processing"}
-                  </Badge>
-                )}
                 <Button
                   type="button"
                   variant="ghost"

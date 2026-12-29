@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AuthProvider } from "@/components/auth-provider";
 import { Shell } from "@/components/shell";
+import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -19,6 +20,7 @@ export default function RootLayout({
       <body className="antialiased">
         <AuthProvider>
           <Shell>{children}</Shell>
+          <Toaster position="bottom-right" />
         </AuthProvider>
       </body>
     </html>

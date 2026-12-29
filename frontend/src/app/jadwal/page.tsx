@@ -8,7 +8,7 @@ import {
   Notice,
   inputClass,
 } from "@/components/ui";
-import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api";
 import {
@@ -88,11 +88,6 @@ export default function JadwalPage() {
   const [downloading, setDownloading] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [slotAction, setSlotAction] = useState<{
-    date: string;
-    site: Site;
-    type: "updating" | "processing";
-  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
@@ -146,13 +141,11 @@ export default function JadwalPage() {
   ) {
     const key = `slot:${date}:${site}:${role}:${position}`;
     setBusyKey(key);
-    setSlotAction({
-      date,
-      site,
-      type: hasExisting ? "updating" : "processing",
-    });
     setError(null);
     setStatusMessage(null);
+    const toastId = isFullAdmin
+      ? toast.loading(hasExisting ? "Updating" : "Processing")
+      : null;
     try {
       const updated = await api<ServiceDay>("/schedule/slots", {
         method: "PUT",
@@ -170,8 +163,8 @@ export default function JadwalPage() {
       if (guard(err)) return;
       setError(errorMessage(err));
     } finally {
+      if (toastId !== null) toast.dismiss(toastId);
       setBusyKey(null);
-      setSlotAction(null);
     }
   }
 
@@ -252,6 +245,7 @@ export default function JadwalPage() {
     setSyncing(true);
     setError(null);
     setStatusMessage(null);
+    const toastId = toast.loading("Syncing");
     try {
       const result = await api<SyncCalendarResult>("/schedule/sync-calendar", {
         method: "POST",
@@ -265,6 +259,7 @@ export default function JadwalPage() {
       if (guard(err)) return;
       setError(errorMessage(err));
     } finally {
+      toast.dismiss(toastId);
       setSyncing(false);
     }
   }
@@ -283,22 +278,14 @@ export default function JadwalPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           {isFullAdmin && (
-            <div className="flex items-center gap-2">
-              {syncing && (
-                <Badge>
-                  <Spinner data-icon="inline-start" />
-                  Syncing
-                </Badge>
-              )}
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={syncing || loading}
-                onClick={() => void handleSyncCalendar()}
-              >
-                {syncing ? "Menyinkronkan..." : "Sinkronkan Kalender"}
-              </Button>
-            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={syncing || loading}
+              onClick={() => void handleSyncCalendar()}
+            >
+              {syncing ? "Menyinkronkan..." : "Sinkronkan Kalender"}
+            </Button>
           )}
           <Button
             type="button"
@@ -412,22 +399,6 @@ export default function JadwalPage() {
                                 LIT
                               </span>
                             )}
-                            {isFullAdmin &&
-                              slotAction?.date === day.date &&
-                              slotAction?.site === site && (
-                                <Badge
-                                  variant={
-                                    slotAction.type === "updating"
-                                      ? "secondary"
-                                      : "outline"
-                                  }
-                                >
-                                  <Spinner data-icon="inline-start" />
-                                  {slotAction.type === "updating"
-                                    ? "Updating"
-                                    : "Processing"}
-                                </Badge>
-                              )}
                           </div>
                           {canEditSite && (
                             <button

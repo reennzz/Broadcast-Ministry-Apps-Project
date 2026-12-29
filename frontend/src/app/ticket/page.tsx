@@ -12,7 +12,7 @@ import {
   buttonStyles,
   inputClass,
 } from "@/components/ui";
-import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api";
 import {
@@ -91,9 +91,6 @@ export default function TicketPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [updatingAssigneeId, setUpdatingAssigneeId] = useState<string | null>(
-    null,
-  );
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
@@ -252,6 +249,9 @@ export default function TicketPage() {
     setError(null);
     setStatusMessage(null);
 
+    const toastId = isFullAdmin
+      ? toast.loading(editing ? "Updating" : "Processing")
+      : null;
     try {
       const payload = {
         title: form.title.trim(),
@@ -288,6 +288,7 @@ export default function TicketPage() {
     } catch (err: unknown) {
       setError(errorMessage(err));
     } finally {
+      if (toastId !== null) toast.dismiss(toastId);
       setSaving(false);
     }
   }
@@ -382,9 +383,8 @@ export default function TicketPage() {
     }>,
   ) {
     setBusyId(ticketId);
-    if ("assigneeId" in patch) {
-      setUpdatingAssigneeId(ticketId);
-    }
+    const toastId =
+      isFullAdmin && "assigneeId" in patch ? toast.loading("Updating") : null;
     setError(null);
     try {
       const updated = await api<TicketItem>(`/tickets/${ticketId}`, {
@@ -403,10 +403,8 @@ export default function TicketPage() {
     } catch (err: unknown) {
       setError(errorMessage(err));
     } finally {
+      if (toastId !== null) toast.dismiss(toastId);
       setBusyId(null);
-      if ("assigneeId" in patch) {
-        setUpdatingAssigneeId(null);
-      }
     }
   }
 
@@ -1233,12 +1231,6 @@ export default function TicketPage() {
                         </option>
                       ))}
                     </select>
-                    {isFullAdmin && updatingAssigneeId === detailTicket.id && (
-                      <Badge variant="secondary">
-                        <Spinner data-icon="inline-start" />
-                        Updating
-                      </Badge>
-                    )}
                   </div>
                 </Field>
 
@@ -1405,12 +1397,6 @@ export default function TicketPage() {
               </Field>
 
               <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
-                {isFullAdmin && saving && (
-                  <Badge variant={editing ? "secondary" : "outline"}>
-                    <Spinner data-icon="inline-start" />
-                    {editing ? "Updating" : "Processing"}
-                  </Badge>
-                )}
                 <Button
                   type="button"
                   variant="ghost"

@@ -9,7 +9,7 @@ import {
   SearchField,
   inputClass,
 } from "@/components/ui";
-import { Badge } from "@/components/ui/badge";
+import { toast } from "sonner";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api";
 import { downloadGearImage } from "@/lib/gear-image";
@@ -150,6 +150,9 @@ export default function GearPage() {
       body.append("image", file);
     }
 
+    const toastId = isFullAdmin
+      ? toast.loading(editing ? "Updating" : "Processing")
+      : null;
     try {
       if (editing) {
         const updated = await api<GearItem>(`/gear/${editing.id}`, {
@@ -178,6 +181,7 @@ export default function GearPage() {
       if (guard(err)) return;
       setError(errorMessage(err));
     } finally {
+      if (toastId !== null) toast.dismiss(toastId);
       setSaving(false);
     }
   }
@@ -430,12 +434,6 @@ export default function GearPage() {
               )}
 
               <div className="flex items-center justify-end gap-2 border-t border-line pt-4">
-                {isFullAdmin && saving && (
-                  <Badge variant={editing ? "secondary" : "outline"}>
-                    <Spinner data-icon="inline-start" />
-                    {editing ? "Updating" : "Processing"}
-                  </Badge>
-                )}
                 <Button
                   type="button"
                   variant="ghost"
