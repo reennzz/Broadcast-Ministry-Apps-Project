@@ -9,6 +9,16 @@ import {
   inputClass,
 } from "@/components/ui";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api";
 import {
@@ -87,6 +97,7 @@ export default function JadwalPage() {
   const [loading, setLoading] = useState(true);
   const [downloading, setDownloading] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [confirmSyncOpen, setConfirmSyncOpen] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -282,7 +293,7 @@ export default function JadwalPage() {
               type="button"
               variant="ghost"
               disabled={syncing || loading}
-              onClick={() => void handleSyncCalendar()}
+              onClick={() => setConfirmSyncOpen(true)}
             >
               {syncing ? "Menyinkronkan..." : "Sinkronkan Kalender"}
             </Button>
@@ -527,6 +538,42 @@ export default function JadwalPage() {
           })}
         </div>
       )}
+
+      <AlertDialog
+        open={isFullAdmin && confirmSyncOpen}
+        onOpenChange={(open) => {
+          if (!syncing) setConfirmSyncOpen(open);
+        }}
+      >
+        <AlertDialogContent className="gap-0 overflow-hidden p-0 sm:max-w-[440px]">
+          <AlertDialogHeader className="p-6">
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tindakan ini akan menyinkronkan kalender jadwal Feast (2026-12-01
+              hingga 2027-12-31). Tanggal yang tidak sesuai dapat ditambahkan
+              atau dihapus.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="border-t border-neutral-200 bg-neutral-50 px-6 py-3.5">
+            <AlertDialogCancel
+              disabled={syncing}
+              onClick={() => setConfirmSyncOpen(false)}
+            >
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="default"
+              disabled={syncing}
+              onClick={() => {
+                setConfirmSyncOpen(false);
+                void handleSyncCalendar();
+              }}
+            >
+              Continue
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

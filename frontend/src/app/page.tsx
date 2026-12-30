@@ -13,6 +13,16 @@ import {
 } from "@/components/ui";
 import { toast } from "sonner";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Pagination,
   PaginationContent,
   PaginationEllipsis,
@@ -94,6 +104,7 @@ export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  const [confirmSyncOpen, setConfirmSyncOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [dlError, setDlError] = useState<string | null>(null);
   const [dlSuccess, setDlSuccess] = useState<string | null>(null);
@@ -264,7 +275,7 @@ export default function DashboardPage() {
               type="button"
               variant="ghost"
               disabled={syncing || downloading || loading}
-              onClick={() => void handleSynchronize()}
+              onClick={() => setConfirmSyncOpen(true)}
             >
               {syncing ? "Synchronizing..." : "Synchronize"}
             </Button>
@@ -603,6 +614,42 @@ export default function DashboardPage() {
         )}
       </section>
       )}
+
+      <AlertDialog
+        open={isFullAdmin && !isPic && confirmSyncOpen}
+        onOpenChange={(open) => {
+          if (!syncing) setConfirmSyncOpen(open);
+        }}
+      >
+        <AlertDialogContent className="gap-0 overflow-hidden p-0 sm:max-w-[440px]">
+          <AlertDialogHeader className="p-6">
+            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tindakan ini akan menyinkronkan data anggota dan jadwal dari
+              spreadsheet ke sistem. Pastikan data di spreadsheet sudah benar
+              sebelum melanjutkan.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="border-t border-neutral-200 bg-neutral-50 px-6 py-3.5">
+            <AlertDialogCancel
+              disabled={syncing}
+              onClick={() => setConfirmSyncOpen(false)}
+            >
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="default"
+              disabled={syncing}
+              onClick={() => {
+                setConfirmSyncOpen(false);
+                void handleSynchronize();
+              }}
+            >
+              Continue
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
