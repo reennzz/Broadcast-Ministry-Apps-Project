@@ -104,7 +104,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               onCheckedChange={() => {
                 void auth.toggleMaintenance();
               }}
-              className="focus-visible:ring-white/40 data-[state=checked]:bg-amber-400 data-[state=unchecked]:bg-neutral-700 data-[state=checked]:[&>[data-slot=switch-thumb]]:bg-neutral-950"
+              className="focus-visible:ring-white/40 data-[state=checked]:bg-white data-[state=unchecked]:bg-neutral-700 data-[state=checked]:[&>[data-slot=switch-thumb]]:bg-neutral-950"
             />
             <Label
               htmlFor="maintenance-mode"
@@ -225,7 +225,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           {auth.canManageMaintenance && auth.maintenance && (
             <div
               role="status"
-              className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400 bg-amber-50 px-4 py-2.5 text-sm text-amber-950"
+              className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card px-4 py-2.5 text-sm text-ink"
             >
               <span>
                 <strong>Mode Maintenance aktif</strong> — pengguna lain melihat
@@ -235,7 +235,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 type="button"
                 disabled={auth.maintenanceBusy}
                 onClick={() => void auth.toggleMaintenance()}
-                className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg bg-black px-3 text-xs font-semibold text-amber-300 transition outline-none hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-black/30 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-8 cursor-pointer items-center justify-center rounded-lg bg-black px-3 text-xs font-semibold text-white transition outline-none hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-black/30 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {auth.maintenanceBusy ? "Memproses..." : "Matikan Maintenance"}
               </button>

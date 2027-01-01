@@ -6,7 +6,6 @@ import {
   Button,
   MonthField,
   Notice,
-  inputClass,
 } from "@/components/ui";
 import { toast } from "sonner";
 import {
@@ -19,6 +18,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Spinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api";
 import {
@@ -98,6 +98,7 @@ export default function JadwalPage() {
   const [downloading, setDownloading] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [confirmSyncOpen, setConfirmSyncOpen] = useState(false);
+  const [confirmAddDateOpen, setConfirmAddDateOpen] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -203,8 +204,7 @@ export default function JadwalPage() {
     }
   }
 
-  async function handleAddDate(event: React.FormEvent) {
-    event.preventDefault();
+  async function handleAddDate() {
     if (!newDate) return;
     setBusyKey("add-date");
     setError(null);
@@ -308,16 +308,19 @@ export default function JadwalPage() {
           </Button>
           {isFullAdmin && (
             <form
-              onSubmit={handleAddDate}
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (!newDate || busyKey === "add-date") return;
+                setConfirmAddDateOpen(true);
+              }}
               className="flex flex-wrap items-center gap-2"
             >
-              <input
-                type="date"
+              <DatePicker
                 value={newDate}
-                onChange={(event) => setNewDate(event.target.value)}
-                aria-label="Tanggal ibadah baru"
-                className={`${inputClass} w-auto`}
-                required
+                onChange={setNewDate}
+                placeholder="Pilih tanggal"
+                ariaLabel="Tanggal ibadah baru"
+                disabled={busyKey === "add-date"}
               />
               <Button type="submit" disabled={busyKey === "add-date" || !newDate}>
                 {busyKey === "add-date" ? "Menambah..." : "Tambah Tanggal"}
@@ -570,6 +573,44 @@ export default function JadwalPage() {
               }}
             >
               Continue
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={isFullAdmin && confirmAddDateOpen}
+        onOpenChange={(open) => {
+          if (busyKey !== "add-date") setConfirmAddDateOpen(open);
+        }}
+      >
+        <AlertDialogContent className="gap-0 overflow-hidden p-0 sm:max-w-[440px]">
+          <AlertDialogHeader className="p-6">
+            <AlertDialogTitle>Konfirmasi tambah tanggal</AlertDialogTitle>
+            <AlertDialogDescription>
+              Apakah Anda yakin ingin menambahkan tanggal jadwal{" "}
+              <span className="font-medium text-neutral-900">
+                {newDate ? formatLongDate(newDate) : ""}
+              </span>
+              {newDate ? ` (${newDate})` : ""}?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="border-t border-neutral-200 bg-neutral-50 px-6 py-3.5">
+            <AlertDialogCancel
+              disabled={busyKey === "add-date"}
+              onClick={() => setConfirmAddDateOpen(false)}
+            >
+              Batal
+            </AlertDialogCancel>
+            <AlertDialogAction
+              variant="default"
+              disabled={busyKey === "add-date" || !newDate}
+              onClick={() => {
+                setConfirmAddDateOpen(false);
+                void handleAddDate();
+              }}
+            >
+              Tambah Tanggal
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
