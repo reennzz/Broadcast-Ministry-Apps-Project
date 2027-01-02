@@ -1,7 +1,14 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, scryptSync, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
+import type { UpdateAuthUserDto } from './dto/update-auth.dto';
 
 @Injectable()
 export class AuthService {
@@ -36,6 +43,63 @@ export class AuthService {
     }
 
     throw new UnauthorizedException('Nama pengguna atau kata sandi salah');
+  }
+
+  async listUsers() {
+    return this.prisma.auth.findMany({
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        role: true,
+      },
+      orderBy: { username: 'asc' },
+    });
+  }
+
+  async updateUser(id: string, dto: UpdateAuthUserDto) {
+    const existing = await this.prisma.auth.findUnique({
+      where: { id },
+      select: { id: true, username: true },
+    });
+    if (!existing) {
+      throw new NotFoundException('Akun tidak ditemukan');
+    }
+
+    const username = dto.username.trim();
+    if (!username) {
+      throw new BadRequestException('Username wajib diisi');
+    }
+
+    const rawEmail = typeof dto.email === 'string' ? dto.email.trim() : '';
+    if (rawEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      throw new BadRequestException('Format email tidak valid');
+    }
+
+    if (username !== existing.username) {
+      const duplicate = await this.prisma.auth.findUnique({
+        where: { username },
+        select: { id: true },
+      });
+      if (duplicate) {
+        throw new ConflictException('Username sudah digunakan');
+      }
+    }
+
+    return this.prisma.auth.update({
+      where: { id },
+      data: {
+        username,
+        email: rawEmail || null,
+        role: dto.role,
+      },
+      select: {
+        id: true,
+        username: true,
+        email: true,
+        role: true,
+      },
+    });
   }
 
   private verifyPassword(input: string, stored: string): boolean {

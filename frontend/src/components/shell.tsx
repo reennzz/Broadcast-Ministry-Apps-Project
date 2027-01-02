@@ -51,10 +51,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
     }
   }
 
-  const links =
-    auth.ready && canAccessTickets(auth.role)
-      ? [...publicLinks, { href: "/ticket", label: "Ticket" }]
-      : publicLinks;
+  const links = [
+    ...publicLinks,
+    ...(auth.ready && canAccessTickets(auth.role)
+      ? [{ href: "/ticket", label: "Ticket" }]
+      : []),
+    ...(auth.ready && auth.canManageMaintenance
+      ? [{ href: "/authentication", label: "Authentication" }]
+      : []),
+  ];
 
   const sidebarContent = (
     <div className="flex h-full flex-col px-4 py-6">

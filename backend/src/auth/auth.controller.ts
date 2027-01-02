@@ -1,17 +1,22 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
+  Param,
+  Patch,
   Post,
   Req,
   Res,
   UseGuards,
 } from '@nestjs/common';
 import type { Response } from 'express';
+import { canManageMaintenance } from '../common/auth-roles';
 import { SkipMaintenance } from '../maintenance/maintenance.guard';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
+import { UpdateAuthUserDto } from './dto/update-auth.dto';
 import { AUTH_COOKIE, JwtAuthGuard } from './jwt-auth.guard';
 import type { AuthRequest } from './jwt-auth.guard';
 
@@ -53,5 +58,31 @@ export class AuthController {
       username: request.user?.username ?? 'admin',
       role: request.user?.role ?? 'ADMIN',
     };
+  }
+
+  @Get('users')
+  @UseGuards(JwtAuthGuard)
+  listUsers(@Req() request: AuthRequest) {
+    if (!canManageMaintenance(request.user?.username)) {
+      throw new ForbiddenException(
+        'Hanya admin atau darren yang dapat mengakses menu Authentication',
+      );
+    }
+    return this.auth.listUsers();
+  }
+
+  @Patch('users/:id')
+  @UseGuards(JwtAuthGuard)
+  updateUser(
+    @Param('id') id: string,
+    @Body() dto: UpdateAuthUserDto,
+    @Req() request: AuthRequest,
+  ) {
+    if (!canManageMaintenance(request.user?.username)) {
+      throw new ForbiddenException(
+        'Hanya admin atau darren yang dapat mengubah akun Authentication',
+      );
+    }
+    return this.auth.updateUser(id, dto);
   }
 }
