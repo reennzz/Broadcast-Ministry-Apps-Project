@@ -102,6 +102,27 @@ export class AuthService {
     });
   }
 
+  async deleteUser(id: string, currentUsername?: string) {
+    const existing = await this.prisma.auth.findUnique({
+      where: { id },
+      select: { id: true, username: true },
+    });
+    if (!existing) {
+      throw new NotFoundException('Akun tidak ditemukan');
+    }
+    if (
+      currentUsername &&
+      existing.username.toLowerCase() === currentUsername.trim().toLowerCase()
+    ) {
+      throw new BadRequestException(
+        'Tidak dapat menghapus akun yang sedang digunakan',
+      );
+    }
+
+    await this.prisma.auth.delete({ where: { id } });
+    return { ok: true, id };
+  }
+
   private verifyPassword(input: string, stored: string): boolean {
     if (stored.startsWith('scrypt$')) {
       const parts = stored.split('$');

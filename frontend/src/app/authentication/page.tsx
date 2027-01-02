@@ -4,6 +4,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpDown, MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { errorMessage, useAuth, useGuard } from "@/components/auth-provider";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -61,6 +71,8 @@ export default function AuthenticationPage() {
   const [formRole, setFormRole] = useState<string>("");
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -113,9 +125,34 @@ export default function AuthenticationPage() {
   }
 
   function closeEditDialog() {
-    if (saving) return;
+    if (saving || deleting) return;
+    setDeleteConfirmOpen(false);
     setEditing(null);
     setFormError("");
+  }
+
+  async function handleDelete() {
+    if (!editing || deleting) return;
+    setDeleting(true);
+    setFormError("");
+    try {
+      await api<{ ok: boolean; id: string }>(`/auth/users/${editing.id}`, {
+        method: "DELETE",
+      });
+      setUsers((prev) => prev.filter((row) => row.id !== editing.id));
+      toast.success(`Akun ${editing.username} berhasil dihapus.`);
+      setDeleteConfirmOpen(false);
+      setEditing(null);
+    } catch (err) {
+      if (!guardRef.current(err)) {
+        const message = errorMessage(err);
+        setFormError(message);
+        toast.error(message);
+      }
+      setDeleteConfirmOpen(false);
+    } finally {
+      setDeleting(false);
+    }
   }
 
   function toggleEmailSort() {
@@ -189,9 +226,6 @@ export default function AuthenticationPage() {
         <h1 className="font-display text-3xl font-bold tracking-tight text-neutral-950">
           Authentication
         </h1>
-        <p className="mt-1 text-sm text-neutral-500">
-          Daftar akun dari tabel Auth (username, email, dan role).
-        </p>
       </div>
 
       <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs sm:p-6">
@@ -389,22 +423,67 @@ export default function AuthenticationPage() {
               </p>
             )}
 
-            <DialogFooter className="pt-1">
-              <Button type="submit" disabled={saving}>
-                {saving ? "Saving..." : "Save Changes"}
-              </Button>
+            <DialogFooter className="justify-between pt-1">
+              <div className="flex items-center gap-2">
+                <Button type="submit" disabled={saving || deleting}>
+                  {saving ? "Saving..." : "Save Changes"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={saving || deleting}
+                  onClick={closeEditDialog}
+                >
+                  Cancel
+                </Button>
+              </div>
               <Button
                 type="button"
-                variant="outline"
-                disabled={saving}
-                onClick={closeEditDialog}
+                variant="destructive"
+                disabled={saving || deleting}
+                onClick={() => setDeleteConfirmOpen(true)}
               >
-                Cancel
+                Delete Account
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog
+        open={deleteConfirmOpen}
+        onOpenChange={(open) => {
+          if (!deleting) setDeleteConfirmOpen(open);
+        }}
+      >
+        <AlertDialogContent className="z-[81]">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Account?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Akun{" "}
+              <span className="font-semibold text-neutral-900">
+                {editing?.username}
+              </span>{" "}
+              akan dihapus permanen dari database. Tindakan ini tidak dapat
+              dibatalkan.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel
+              disabled={deleting}
+              onClick={() => setDeleteConfirmOpen(false)}
+            >
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={deleting}
+              onClick={() => void handleDelete()}
+            >
+              {deleting ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

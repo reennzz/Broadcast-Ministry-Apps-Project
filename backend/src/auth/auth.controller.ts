@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   ForbiddenException,
   Get,
   HttpCode,
@@ -84,5 +85,16 @@ export class AuthController {
       );
     }
     return this.auth.updateUser(id, dto);
+  }
+
+  @Delete('users/:id')
+  @UseGuards(JwtAuthGuard)
+  deleteUser(@Param('id') id: string, @Req() request: AuthRequest) {
+    if (!canManageMaintenance(request.user?.username)) {
+      throw new ForbiddenException(
+        'Hanya admin atau darren yang dapat menghapus akun Authentication',
+      );
+    }
+    return this.auth.deleteUser(id, request.user?.username);
   }
 }
