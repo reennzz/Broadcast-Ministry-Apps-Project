@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpDown, MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import { errorMessage, useAuth, useGuard } from "@/components/auth-provider";
@@ -45,6 +45,8 @@ const PAGE_SIZE = 10;
 export default function AuthenticationPage() {
   const auth = useAuth();
   const guard = useGuard();
+  const guardRef = useRef(guard);
+  guardRef.current = guard;
 
   const [users, setUsers] = useState<AuthUserRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -66,13 +68,13 @@ export default function AuthenticationPage() {
       const data = await api<AuthUserRow[]>("/auth/users");
       setUsers(data);
     } catch (err) {
-      if (!guard(err)) {
+      if (!guardRef.current(err)) {
         setError(errorMessage(err));
       }
     } finally {
       setLoading(false);
     }
-  }, [guard]);
+  }, []);
 
   useEffect(() => {
     if (!auth.ready) return;
