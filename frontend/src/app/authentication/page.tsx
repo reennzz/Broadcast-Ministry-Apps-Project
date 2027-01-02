@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
   TableBody,
@@ -204,7 +205,7 @@ export default function AuthenticationPage() {
         )}
 
         <div className="overflow-hidden rounded-md border border-neutral-200">
-          <Table>
+          <Table className="[&_td]:border-r [&_td]:border-neutral-200 [&_td:last-child]:border-r-0 [&_th]:border-r [&_th]:border-neutral-200 [&_th:last-child]:border-r-0">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead className="px-4 font-semibold">Username</TableHead>
@@ -227,11 +228,10 @@ export default function AuthenticationPage() {
             <TableBody>
               {loading ? (
                 <TableRow className="hover:bg-transparent">
-                  <TableCell
-                    colSpan={4}
-                    className="h-24 px-4 text-center text-sm text-neutral-500"
-                  >
-                    Memuat data akun...
+                  <TableCell colSpan={4} className="h-24 px-4">
+                    <div className="flex items-center justify-center">
+                      <Spinner className="size-6 text-neutral-900" />
+                    </div>
                   </TableCell>
                 </TableRow>
               ) : paginatedUsers.length === 0 ? (
